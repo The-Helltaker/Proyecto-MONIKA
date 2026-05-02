@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.0",
+  "n_groups": 12,
+  "group_names": [
+    "joy",
+    "love",
+    "admiration",
+    "pride",
+    "optimism",
+    "curiosity",
+    "surprise",
+    "sadness",
+    "anger",
+    "disgust",
+    "fear",
+    "neutral"
+  ],
+  "group2id": {
+    "joy": 0,
+    "love": 1,
+    "admiration": 2,
+    "pride": 3,
+    "optimism": 4,
+    "curiosity": 5,
+    "surprise": 6,
+    "sadness": 7,
+    "anger": 8,
+    "disgust": 9,
+    "fear": 10,
+    "neutral": 11
+  },
+  "label_to_group": {
+    "joy": "joy",
+    "amusement": "joy",
+    "excitement": "joy",
+    "love": "love",
+    "caring": "love",
+    "gratitude": "love",
+    "admiration": "admiration",
+    "approval": "admiration",
+    "pride": "pride",
+    "optimism": "optimism",
+    "relief": "optimism",
+    "desire": "optimism",
+    "curiosity": "curiosity",
+    "realization": "curiosity",
+    "surprise": "surprise",
+    "confusion": "surprise",
+    "sadness": "sadness",
+    "grief": "sadness",
+    "remorse": "sadness",
+    "disappointment": "sadness",
+    "anger": "anger",
+    "annoyance": "anger",
+    "disapproval": "anger",
+    "disgust": "disgust",
+    "fear": "fear",
+    "nervousness": "fear",
+    "embarrassment": "fear",
+    "neutral": "neutral"
+  },
+  "collapse_schema": {
+    "joy": [
+      "joy",
+      "amusement",
+      "excitement"
+    ],
+    "love": [
+      "love",
+      "caring",
+      "gratitude"
+    ],
+    "admiration": [
+      "admiration",
+      "approval"
+    ],
+    "pride": [
+      "pride"
+    ],
+    "optimism": [
+      "optimism",
+      "relief",
+      "desire"
+    ],
+    "curiosity": [
+      "curiosity",
+      "realization"
+    ],
+    "surprise": [
+      "surprise",
+      "confusion"
+    ],
+    "sadness": [
+      "sadness",
+      "grief",
+      "remorse",
+      "disappointment"
+    ],
+    "anger": [
+      "anger",
+      "annoyance",
+      "disapproval"
+    ],
+    "disgust": [
+      "disgust"
+    ],
+    "fear": [
+      "fear",
+      "nervousness",
+      "embarrassment"
+    ],
+    "neutral": [
+      "neutral"
+    ]
+  }
+}
