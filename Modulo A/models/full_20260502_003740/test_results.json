@@ -1,0 +1,36 @@
+{
+  "run_name": "full_20260502_003740",
+  "smoke_test": false,
+  "best_epoch": 2,
+  "best_val_f1": 0.554544847431788,
+  "test_loss": 1.1739857804895653,
+  "test_f1_macro": 0.5582565340308091,
+  "test_f1_weighted": 0.5659204993080478,
+  "test_f1_per_class": {
+    "joy": 0.644891122278057,
+    "love": 0.7215363511659808,
+    "admiration": 0.5729665071770335,
+    "optimism": 0.5043988269794721,
+    "curiosity": 0.5622179239200515,
+    "sadness": 0.5465116279069767,
+    "anger": 0.5127582017010935,
+    "disgust": 0.43243243243243246,
+    "fear": 0.5607476635514018,
+    "neutral": 0.5241046831955923
+  },
+  "config": {
+    "model_name": "distilbert-base-uncased",
+    "max_length": 128,
+    "batch_size": 32,
+    "epochs": 8,
+    "lr": 1e-05,
+    "warmup_ratio": 0.15,
+    "weight_decay": 0.02,
+    "grad_clip": 1.0,
+    "smoke_train_n": 256,
+    "smoke_val_n": 64,
+    "patience": 4,
+    "monitor_metric": "f1_macro",
+    "run_name": "full_20260502_003740"
+  }
+}

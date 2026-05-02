@@ -1,0 +1,19 @@
+Run: full_20260502_003740
+Modo: COMPLETO
+
+              precision    recall  f1-score   support
+
+         joy       0.58      0.73      0.64       528
+        love       0.72      0.73      0.72       725
+  admiration       0.60      0.55      0.57       871
+    optimism       0.43      0.61      0.50       280
+   curiosity       0.53      0.60      0.56       723
+     sadness       0.48      0.64      0.55       369
+       anger       0.49      0.54      0.51       785
+     disgust       0.32      0.65      0.43       123
+        fear       0.49      0.65      0.56       138
+     neutral       0.68      0.43      0.52      1787
+
+    accuracy                           0.57      6329
+   macro avg       0.53      0.61      0.56      6329
+weighted avg       0.59      0.57      0.57      6329
