@@ -1,0 +1,36 @@
+{
+  "run_name": "xlm-roberta-base_full_20260503_110020",
+  "smoke_test": false,
+  "best_epoch": 8,
+  "best_val_f1": 0.4847474910941803,
+  "test_loss": 1.535032100298188,
+  "test_f1_macro": 0.48056585725822254,
+  "test_f1_weighted": 0.4973579232216755,
+  "test_f1_per_class": {
+    "joy": 0.576284904896803,
+    "love": 0.6894915254237288,
+    "admiration": 0.47007042253521125,
+    "optimism": 0.43207126948775054,
+    "curiosity": 0.5304767652383826,
+    "sadness": 0.4416611733684904,
+    "anger": 0.39389920424403185,
+    "disgust": 0.3599374021909233,
+    "fear": 0.4342688330871492,
+    "neutral": 0.47749707210975406
+  },
+  "config": {
+    "model_name": "xlm-roberta-base",
+    "max_length": 128,
+    "batch_size": 32,
+    "epochs": 10,
+    "lr": 5e-06,
+    "warmup_ratio": 0.2,
+    "weight_decay": 0.05,
+    "grad_clip": 1.0,
+    "smoke_train_n": 256,
+    "smoke_val_n": 64,
+    "patience": 3,
+    "monitor_metric": "f1_macro",
+    "run_name": "xlm-roberta-base_full_20260503_110020"
+  }
+}

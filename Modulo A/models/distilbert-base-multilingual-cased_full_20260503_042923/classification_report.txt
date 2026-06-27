@@ -1,0 +1,19 @@
+Run: distilbert-base-multilingual-cased_full_20260503_042923
+Modo: COMPLETO
+
+              precision    recall  f1-score   support
+
+         joy       0.56      0.73      0.63       528
+        love       0.70      0.72      0.71       725
+  admiration       0.57      0.52      0.55       871
+    optimism       0.42      0.57      0.48       280
+   curiosity       0.52      0.63      0.57       723
+     sadness       0.45      0.59      0.51       369
+       anger       0.46      0.53      0.49       785
+     disgust       0.31      0.54      0.39       123
+        fear       0.44      0.58      0.50       138
+     neutral       0.67      0.40      0.50      1787
+
+    accuracy                           0.55      6329
+   macro avg       0.51      0.58      0.53      6329
+weighted avg       0.57      0.55      0.55      6329

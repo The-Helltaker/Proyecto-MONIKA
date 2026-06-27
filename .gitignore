@@ -1,2 +1,19 @@
-Modulo A/models/full_20260501_232839/
-Modulo A/models/smoke_20260501_230545/
+# Python
+__pycache__/
+*.pyc
+
+# LibreOffice lockfiles
+.~lock*
+
+# Runs de entrenamiento: pesos fuera de git, solo se conservan los reportes.
+# (test_results.json, classification_report*.txt, history.json ya trackeados).
+Modulo A/models/*/best_model/
+
+# Modelos ONNX: binarios pesados, regenerables con el Notebook 03.
+# Se comparten aparte (Drive / Releases). Solo se versiona la config y el benchmark.
+Modulo A/onnx/*
+!Modulo A/onnx/detector_config.json
+!Modulo A/onnx/benchmark_results.json
+
+# Exports y figuras de variantes experimentales (regenerables con los notebooks)
+Modulo A/experiments/

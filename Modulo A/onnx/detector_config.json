@@ -1,0 +1,33 @@
+{
+  "source_run": "xlm-roberta-base_full_20260503_110020",
+  "group_names": [
+    "joy",
+    "love",
+    "admiration",
+    "optimism",
+    "curiosity",
+    "sadness",
+    "anger",
+    "disgust",
+    "fear",
+    "neutral"
+  ],
+  "group2id": {
+    "joy": 0,
+    "love": 1,
+    "admiration": 2,
+    "optimism": 3,
+    "curiosity": 4,
+    "sadness": 5,
+    "anger": 6,
+    "disgust": 7,
+    "fear": 8,
+    "neutral": 9
+  },
+  "thresholds": {},
+  "min_tokens": 128,
+  "confidence_floor": 0.65,
+  "model_fp32": "fp32/model.onnx",
+  "model_int8": "emotion_detector_int8.onnx",
+  "tokenizer": "tokenizer/"
+}
