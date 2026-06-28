@@ -66,14 +66,14 @@ Four model variants have been trained. The active production model is `Modulo A/
 
 | Directory | Base model | Dataset | Notes |
 |---|---|---|---|
-| `Modulo A/onnx/` | `xlm-roberta-base` | EN + ES | **Active** — F1-macro ~0.53, 60% manual accuracy |
+| `Modulo A/onnx/` | `distilbert-base-multilingual-cased` | EN + ES | **Active** (run `..._20260612_003247`) — test F1-macro 0.544, 6 capas (FP32 ~7–17 ms p50) |
 | `Modulo A/experiments/xlm_roberta/onnx/` | `xlm-roberta-base` | EN only | Older XLM-RoBERTa export |
 | `Modulo A/experiments/multilingual/onnx/` | `distilbert-base-multilingual-cased` | EN + ES | 6-layer variant |
 | `Modulo A/experiments/distilbert_en/onnx/` | `distilbert-base-uncased` | EN only | English-only baseline |
 
 Each `onnx` directory contains `fp32/model.onnx`, `emotion_detector_int8.onnx`, `tokenizer/`, `detector_config.json`, and `benchmark_results.json`; each variant under `experiments/` also has its `figures/`. `experiments/` is gitignored (regenerable from the notebooks). **`detector_config.json` now includes `source_run`** — the exact training run name the ONNX was exported from.
 
-`Modulo A/models/` was pruned (2026-06-11) to three kept runs: `xlm-roberta-base_full_20260503_110020` (source of the active ONNX), `distilbert-base-multilingual-cased_full_20260503_042923` (best multilingual, test F1-macro 0.534), and `full_20260502_003740` (best English-only, 0.558). New training runs are gitignored by default.
+`Modulo A/models/` kept runs (weights gitignored, only reports versioned): `distilbert-base-multilingual-cased_full_20260612_003247` (**source of the active ONNX**, test F1-macro 0.544), `xlm-roberta-base_full_20260503_110020` (previous active), `distilbert-base-multilingual-cased_full_20260503_042923` (test F1-macro 0.534), and `full_20260502_003740` (best English-only, 0.558). New training runs are gitignored by default.
 
 To change the active model: set `RUN_NAME` in cell 5 of Notebook 03 to the desired run name (listed when the cell runs), then re-execute the notebook. The export overwrites `Modulo A/onnx/`.
 
