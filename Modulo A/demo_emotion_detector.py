@@ -133,7 +133,7 @@ class EmotionDetector:
         # padding dinámico (sin padding fijo): el modelo tiene ejes dinámicos
         dummy = self._tokenizer(
             'warmup sentence',
-            return_tensors='np', max_length=512, truncation=True,
+            return_tensors='np', max_length=192, truncation=True,
         )
         for _ in range(3):
             self._session.run(['logits'], {
@@ -196,10 +196,11 @@ class EmotionDetector:
         if not text:
             return
 
-        # padding dinámico (sin padding fijo a 128): 3-5× más rápido en
-        # fragmentos cortos y evita truncar fragmentos largos (>128 tok).
+        # padding dinámico (sin padding fijo): 3-5× más rápido en fragmentos
+        # cortos. max_length=192 igual que en entrenamiento (con augmentación
+        # de longitud); secuencias más largas se truncan.
         enc = self._tokenizer(
-            text, return_tensors='np', max_length=512, truncation=True,
+            text, return_tensors='np', max_length=192, truncation=True,
         )
         logits = self._session.run(['logits'], {
             'input_ids':      enc['input_ids'].astype(np.int64),
@@ -252,7 +253,7 @@ class EmotionDetector:
     def top_emotions(self, text: str, n: int = 5) -> list:
         """Retorna las top-n emociones con sus probabilidades para un texto dado."""
         enc = self._tokenizer(
-            text, return_tensors='np', max_length=512, truncation=True,
+            text, return_tensors='np', max_length=192, truncation=True,
         )
         logits = self._session.run(['logits'], {
             'input_ids':      enc['input_ids'].astype(np.int64),
