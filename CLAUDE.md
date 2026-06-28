@@ -81,12 +81,70 @@ To change the active model: set `RUN_NAME` in cell 5 of Notebook 03 to the desir
 
 ## Latency benchmarks (CPU, INT8)
 
-| Sequence length | p50 | p95 |
-|-----------------|-----|-----|
-| 16 tokens | ~35 ms | ~52 ms |
-| 128 tokens | ~38 ms | ~59 ms |
+Single forward pass, dynamic padding (NB03 cell 12 / `eval_active_model.py`):
 
-FP32 is ~2.6× slower than INT8 on CPU. GPU via `CUDAExecutionProvider` is used automatically when available.
+| Sequence length | INT8 p50 | INT8 p95 | FP32 p50 | FP32 p95 |
+|-----------------|----------|----------|----------|----------|
+| 16 tokens | ~1.7 ms | ~2.5 ms | ~6.9 ms | ~8.2 ms |
+| 128 tokens | ~5.2 ms | ~6.0 ms | ~15.6 ms | ~16.9 ms |
+
+INT8 is ~3.0–4.1× faster than FP32 on CPU. End-to-end detector (push→emit) p95:
+INT8 ~3.1 ms, FP32 ~9.6 ms — both far under the 80 ms real-time target. GPU via
+`CUDAExecutionProvider` is used automatically when available.
+
+## Manual eval validation (active model)
+
+The active model is validated end-to-end (streaming push/flush) on the manual
+eval set `data/eval_scenarios.json` — **60 scenarios = 10 emotions × 2 langs × 3
+lengths**, split **dev (40) / test_final (20)**. Run it with:
+
+```bash
+cd "Modulo A"
+~/.venvs/MONIKA/bin/python eval_active_model.py
+```
+
+The script reuses the production `EmotionDetector` (no notebook needed), enforces
+split discipline (hyperparam sweep on `dev` only; `test_final` measured once with
+the locked config), also validates the FP32 reference and benchmarks inference
+latency (NB03 methodology), and writes `data/eval_results_<run>.json` +
+`figures/fig13_eval_active_model.png/pdf` (accuracy) +
+`figures/fig14_eval_fp32_vs_int8.png/pdf` (quantization cost + latency).
+
+Results for the active run `..._20260612_003247` (INT8, shipped config
+`min_tokens=128, ema_alpha=0.40, no logit_bias`):
+
+| Split | n | Accuracy | EN | ES |
+|-------|---|----------|----|----|
+| **test_final** (held-out) | 20 | **60.0%** | 60% | 60% |
+| dev | 40 | 70.0% | 75% | 65% |
+| pooled | 60 | 66.7% | 70% | 63% |
+
+**Quantization cost (FP32 vs INT8, same locked config).** Both run on the eval set:
+
+| Split | INT8 (prod) | FP32 (ref) | FP32−INT8 | pred. agreement |
+|-------|-------------|------------|-----------|-----------------|
+| test_final | 60.0% | 60.0% | **0.0 pp** | 90% |
+| dev | 70.0% | 72.5% | +2.5 pp | 95% |
+| pooled | 66.7% | 68.3% | +1.6 pp | 93% |
+
+INT8 costs **nothing on the held-out set** and ≤1 scenario on dev (within noise),
+so INT8 stays in production. **Inference latency (CPU, p50/p95, NB03 benchmark):**
+INT8 1.7/2.5 ms @16 tok → 5.2/6.0 ms @128 tok; FP32 6.9/8.2 → 15.6/16.9 ms — INT8
+is **~3.0–4.1× faster**. End-to-end detector (push→emit): INT8 p95 **3.1 ms**,
+FP32 p95 9.6 ms — both far under the 80 ms real-time target.
+
+Per-emotion (pooled, n=6 each): `admiration` & `neutral` 100%, `sadness`/`fear`
+83%, `optimism` 67%, `joy`/`love`/`curiosity`/`anger` 50%, `disgust` 33%.
+Dominant error sink is **sadness** (joy/love/anger leak into it on ES);
+**disgust** is weakest (single GoEmotions source label). The dev sweep over
+`min_tokens∈{64,128}`, `ema_alpha∈{0.30,0.40,0.50}` and neutral `logit_bias`
+moved dev accuracy by ≤1 scenario/40 (noise) and the neutral bias gave no gain
+(neutral recall already 100%, 0 false positives), so the shipped config was kept
+unchanged — no overfitting to a 40-sample dev set.
+
+**Label note**: `test_es_love_medium` (deceased grandmother) is a mixed
+love/grief case; `expected=love` was kept after manual review because the
+dominant frame is gratitude/affection. Documented in the results JSON `notes`.
 
 ## Key architecture rules (from project spec)
 

@@ -19,13 +19,31 @@ El TTS espera el primer `EmotionEvent` antes de arrancar, por lo que la latencia
 
 ## 2. Estado actual del modelo
 
-- **Modelo base:** XLM-RoBERTa-base (multilingüe EN + ES)
+- **Modelo base:** DistilBERT multilingüe (`distilbert-base-multilingual-cased`, 6 capas, EN + ES)
+  — run activo `..._20260612_003247`. (XLM-RoBERTa fue el modelo anterior; sus
+  exports quedan en `experiments/xlm_roberta/`.)
 - **Dataset:** GoEmotions EN (58k) + GoEmotions ES traducido `mrm8488/go_emotions-es-mt` (54k) ≈ 112k ejemplos
 - **Clases:** 10 (colapsadas empíricamente de las 28 de GoEmotions)
   `joy, love, admiration, optimism, curiosity, sadness, anger, disgust, fear, neutral`
 - **Runtime:** ONNX Runtime INT8 (cuantización dinámica). CPU only — ORT 1.25.1 no soporta CUDA 13 del sistema.
-- **F1-macro test set:** ~0.53
-- **Accuracy evaluación manual bilingüe:** 12/20 (60%) con chunk 64
+- **F1-macro test set (GoEmotions):** 0.544
+- **Validación sobre el set manual ampliado** (`data/eval_scenarios.json`, 60 escenarios =
+  10 emociones × 2 idiomas × 3 longitudes, split dev 40 / test_final 20):
+  **test_final 60.0%** (EN 60% / ES 60%), dev 70.0%, pooled 66.7%. Config shipped
+  (`min_tokens=128, ema_alpha=0.40, sin logit_bias`). Reproducible con
+  `~/.venvs/MONIKA/bin/python eval_active_model.py` → escribe
+  `data/eval_results_<run>.json` y `figures/fig13_eval_active_model.png`.
+  Mejores clases: `admiration`/`neutral` 100%, `sadness`/`fear` 83%; peor: `disgust` 33%
+  (sink dominante de error = `sadness`). El barrido de hiperparámetros se hizo SOLO
+  sobre dev y no justificó retunear (ganancia ≤ 1 escenario/40, ruido).
+- **Costo de la cuantización (FP32 vs INT8, misma config):** en `test_final` ambos
+  dan 60.0% (costo **0 pp**); en pooled FP32 68.3% vs INT8 66.7% (+1.6 pp, ruido).
+  Acuerdo de predicciones FP32↔INT8: 90% test_final / 93% pooled. → INT8 se queda
+  en producción. Figura `figures/fig14_eval_fp32_vs_int8.png`.
+- **Latencia de inferencia (CPU, p50/p95, metodología NB03):** INT8 1.7/2.5 ms @16 tok
+  → 5.2/6.0 ms @128 tok; FP32 6.9/8.2 → 15.6/16.9 ms (INT8 ~3.0–4.1× más rápido).
+  End-to-end del detector (push→emit): INT8 p95 3.1 ms / FP32 p95 9.6 ms — ambos
+  muy por debajo del objetivo de 80 ms.
 
 ### Esquema de colapso (28 → 10)
 | Clase final | Clases GoEmotions |
@@ -181,8 +199,11 @@ Instrumenta `_infer()` para capturar cada inferencia interna: tokens en buffer, 
 Compara chunk sizes [32, 64, 128] midiendo latencia (P50/P95/P99) y accuracy contra emociones esperadas explícitas. Incluye distribución de predicciones, errores por clase, classification report y confusion matrix.
 
 ### Escenarios de evaluación
-20 escenarios (10 ES + 10 EN), uno por cada clase, con emoción esperada conocida:
-`joy, love, admiration, optimism, curiosity, sadness, anger, disgust, fear, neutral`
+`data/eval_scenarios.json` — **60 escenarios** (10 emociones × 2 idiomas × 3 longitudes),
+con emoción esperada conocida y split `dev` (40, para iterar/tunear) / `test_final`
+(20, medición única final). Sustituye al set legacy de 20 escenarios. El script
+`eval_active_model.py` lo evalúa de punta a punta respetando la disciplina de splits.
+Clases: `joy, love, admiration, optimism, curiosity, sadness, anger, disgust, fear, neutral`.
 
 ---
 
@@ -192,7 +213,7 @@ Compara chunk sizes [32, 64, 128] midiendo latencia (P50/P95/P99) y accuracy con
 onnx/
 ├── emotion_detector_int8.onnx   # modelo de producción
 ├── fp32/model.onnx              # referencia de calidad
-├── tokenizer/                   # tokenizador XLM-RoBERTa
+├── tokenizer/                   # tokenizador DistilBERT multilingüe
 └── detector_config.json         # config completa
 
 data/
@@ -204,11 +225,12 @@ data/
 models/{run_name}/               # checkpoints HuggingFace
 emotion_detector.py              # clase para producción
 demo_emotion_detector.py         # demo interactiva con personalidades en vivo
+eval_active_model.py             # validación del modelo activo sobre eval_scenarios.json
 ```
 
 ### Notebooks
 - `01_goemotions_data_pipeline.ipynb` — descarga, análisis, colapso, combinación EN+ES
-- `02_*_finetuning.ipynb` — fine-tuning XLM-RoBERTa, evaluación, calibración
+- `02_*_finetuning.ipynb` — fine-tuning DistilBERT multilingüe (variantes XLM-RoBERTa/EN en `experiments/`), evaluación, calibración
 - `03_onnx_export_and_inference.ipynb` — export ONNX, benchmark, EmotionDetector
 
 ---
