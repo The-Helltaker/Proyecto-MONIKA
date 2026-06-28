@@ -1,0 +1,486 @@
+{
+  "version": "1.0",
+  "description": "Set de evaluación manual ampliado para el Módulo A. 60 escenarios: 10 emociones x 2 idiomas x 3 longitudes (short ~15-25 palabras, medium ~50-70, long ~110-140). split=dev se usa para iterar y tunear; split=test_final SOLO para la medición final, nunca para ajustar parámetros. Las etiquetas (expected) deben ser revisadas por el autor del proyecto.",
+  "scenarios": [
+    {
+      "id": "test_es_joy_short",
+      "lang": "es",
+      "length": "short",
+      "expected": "joy",
+      "split": "test_final",
+      "text": "¡No puedo dejar de sonreír! Me acaban de dar la noticia que llevaba meses esperando y siento que el corazón me baila de pura alegría."
+    },
+    {
+      "id": "dev_es_joy_medium",
+      "lang": "es",
+      "length": "medium",
+      "expected": "joy",
+      "split": "dev",
+      "text": "La fiesta de anoche fue de esas que uno recuerda toda la vida. Bailamos hasta que nos dolieron los pies, nos reímos de tonterías hasta llorar, y cuando llegó el pastel todos cantamos desafinados y felices. Volví a casa agotado pero con una sonrisa que no se me borraba, repasando cada momento con ganas de revivirlo todo otra vez."
+    },
+    {
+      "id": "dev_es_joy_long",
+      "lang": "es",
+      "length": "long",
+      "expected": "joy",
+      "split": "dev",
+      "text": "Hay mañanas que empiezan torcidas y terminan siendo perfectas, y la de hoy fue exactamente así. Primero llegó el mensaje de que aprobé el examen que tanto me costó, después mi hermana me llamó para contarme que viene de visita el fin de semana, y como si fuera poco, al salir a caminar me encontré con un viejo amigo de la infancia que no veía hace años. Nos quedamos hablando dos horas en la banca de un parque, riéndonos de las mismas bromas de cuando éramos niños. Caminé de regreso a casa con una ligereza extraña en el cuerpo, saludando a desconocidos, tarareando una canción que ni recordaba que me sabía. Qué día tan redondo, tan lleno de pequeñas alegrías encadenadas una tras otra."
+    },
+    {
+      "id": "test_en_joy_short",
+      "lang": "en",
+      "length": "short",
+      "expected": "joy",
+      "split": "test_final",
+      "text": "We won! I'm jumping around the living room like a kid right now, I can't even sit still. This is the best news all year!"
+    },
+    {
+      "id": "dev_en_joy_medium",
+      "lang": "en",
+      "length": "medium",
+      "expected": "joy",
+      "split": "dev",
+      "text": "The whole trip was pure delight from start to finish. We caught the sunrise over the bay, ate the most ridiculous amount of street food, and laughed so hard on the boat ride that my cheeks hurt by sunset. I keep scrolling through the photos and grinning all over again. Some days just hand you happiness in big, generous spoonfuls."
+    },
+    {
+      "id": "dev_en_joy_long",
+      "lang": "en",
+      "length": "long",
+      "expected": "joy",
+      "split": "dev",
+      "text": "I got the call this morning and I still can't quite believe it: the project we poured a whole year into finally got approved, with full funding and everything we asked for. I ran downstairs to tell everyone and we ended up hugging in the kitchen like we had just won a championship. Then, because the universe apparently decided today was my day, my best friend showed up unannounced with cake, the sun came out after a week of grey skies, and even the neighbor's grumpy dog wagged its tail at me. I have been smiling so much my face genuinely hurts. I want to bottle this exact feeling, this lightness in my chest, and keep it somewhere safe for the rainy days. What a gloriously happy day this turned out to be."
+    },
+    {
+      "id": "dev_es_love_short",
+      "lang": "es",
+      "length": "short",
+      "expected": "love",
+      "split": "dev",
+      "text": "Te miro dormir y se me llena el pecho de ternura. No sabía que se podía querer tanto a alguien sin decir una sola palabra."
+    },
+    {
+      "id": "test_es_love_medium",
+      "lang": "es",
+      "length": "medium",
+      "expected": "love",
+      "split": "test_final",
+      "text": "Mi abuela me guardaba siempre el pedazo más grande del pastel, sin decir nada, como si fuera casualidad. Hoy que ya no está, entiendo que el amor era eso: los gestos pequeños y constantes, el cariño que no necesita anunciarse. La quiero tanto todavía, y le agradezco cada detalle silencioso con el que me hizo sentir querida toda la vida."
+    },
+    {
+      "id": "dev_es_love_long",
+      "lang": "es",
+      "length": "long",
+      "expected": "love",
+      "split": "dev",
+      "text": "Llevamos quince años juntos y todavía me sorprende lo mucho que lo quiero. No es el amor de película, de gestos grandes y discursos; es algo más terco y más hondo. Es que me guarde la última galleta sin que se lo pida, que me cubra con la manta cuando me quedo dormida en el sofá, que sepa exactamente qué decirme cuando vuelvo derrotada del trabajo. Anoche lo vi preparando la cena, despeinado, cantando bajito esa canción que odia admitir que le gusta, y sentí una ola de cariño tan grande que tuve que abrazarlo por la espalda sin explicarle nada. Él se rió y siguió cocinando, como si abrazarnos en medio de la cocina fuera lo más normal del mundo. Y quizás eso es lo más hermoso: que lo es."
+    },
+    {
+      "id": "dev_en_love_short",
+      "lang": "en",
+      "length": "short",
+      "expected": "love",
+      "split": "dev",
+      "text": "I adore you more than I know how to say. Every morning with you feels like a quiet gift I never want to give back."
+    },
+    {
+      "id": "test_en_love_medium",
+      "lang": "en",
+      "length": "medium",
+      "expected": "love",
+      "split": "test_final",
+      "text": "My daughter fell asleep holding my hand tonight, her tiny fingers wrapped around mine like I was the safest place in the world. I sat there in the dark long after my arm went numb, completely unwilling to move. I love her with a fierceness that still startles me, a tenderness so big it feels like my chest can barely hold it."
+    },
+    {
+      "id": "dev_en_love_long",
+      "lang": "en",
+      "length": "long",
+      "expected": "love",
+      "split": "dev",
+      "text": "After twenty years of friendship, I realized something today while we were sitting on her porch doing absolutely nothing: this woman has been loving me steadily, patiently, through every version of myself. She held my hand through the divorce, drove four hours when my father died, celebrated my smallest wins like they were Olympic medals, and never once made me feel like a burden. We don't say I love you very often, it's not our style, but it's in everything: in the coffee she makes exactly the way I like it, in the way she saves articles she thinks I'd enjoy, in how she remembers things about my life that I've forgotten myself. I am so deeply grateful for her, so full of affection for this person who chose to keep choosing me, year after year after year."
+    },
+    {
+      "id": "dev_es_admiration_short",
+      "lang": "es",
+      "length": "short",
+      "expected": "admiration",
+      "split": "dev",
+      "text": "Qué barbaridad de presentación. La claridad, la elegancia, el dominio del tema: esta mujer es brillante y se nota que respeta su oficio."
+    },
+    {
+      "id": "dev_es_admiration_medium",
+      "lang": "es",
+      "length": "medium",
+      "expected": "admiration",
+      "split": "dev",
+      "text": "Mi padre se levantó a las cinco de la mañana durante treinta años sin quejarse jamás. Aprendió dos oficios, sacó adelante a cuatro hijos y todavía tuvo tiempo de ayudar a medio vecindario. Cuanto más adulto me hago, más me impresiona lo que hizo. Esa disciplina callada, esa entereza sin aspavientos, me parece una de las formas más altas de grandeza que he conocido."
+    },
+    {
+      "id": "test_es_admiration_long",
+      "lang": "es",
+      "length": "long",
+      "expected": "admiration",
+      "split": "test_final",
+      "text": "Vi el documental sobre la cirujana que opera gratis en zonas rurales y me quedé sin palabras. Cuarenta años de carrera, miles de operaciones, y sigue estudiando cada noche como si fuera una residente de primer año. En una escena le preguntan por qué no se retira, y ella responde, mientras esteriliza sus instrumentos con una calma absoluta, que todavía hay gente que la necesita. La cámara muestra sus manos: arrugadas, firmes, precisas. Pensé en todo lo que esas manos han hecho, en las vidas que han sostenido literalmente, en la cantidad de excusas que yo pongo para cosas mínimas mientras esta mujer cruza montañas con su equipo a cuestas. Hay personas que te recalibran la vara de lo que significa ser excelente, y ella es una de esas. Mi respeto por gente así es infinito."
+    },
+    {
+      "id": "dev_en_admiration_short",
+      "lang": "en",
+      "length": "short",
+      "expected": "admiration",
+      "split": "dev",
+      "text": "What a masterpiece of a performance. Her technique, her composure, the years of discipline behind every single movement — I'm in absolute awe."
+    },
+    {
+      "id": "dev_en_admiration_medium",
+      "lang": "en",
+      "length": "medium",
+      "expected": "admiration",
+      "split": "dev",
+      "text": "My mentor reviewed my messy code for two hours last night, on his own time, and never once made me feel small. The depth of his knowledge is staggering, but what really gets me is his generosity with it. He could coast on his reputation; instead he teaches, patiently, anyone willing to learn. People like him are the gold standard of what a professional should be."
+    },
+    {
+      "id": "test_en_admiration_long",
+      "lang": "en",
+      "length": "long",
+      "expected": "admiration",
+      "split": "test_final",
+      "text": "I watched my grandmother rebuild her life at seventy after losing everything in the flood, and it remains the most impressive thing I have ever witnessed. She didn't complain, didn't wait to be rescued, didn't let bitterness take root. She organized the neighbors, learned to navigate bureaucracy that would defeat people half her age, planted a new garden in soil everyone said was ruined, and within two years her kitchen was once again the place where the whole street came for advice and soup. Watching her taught me that strength isn't loud and resilience isn't glamorous; it's waking up every day and doing the next necessary thing with dignity. The respect I have for that woman cannot be measured. If I become a tenth of what she is, I will consider my life well lived."
+    },
+    {
+      "id": "test_es_optimism_short",
+      "lang": "es",
+      "length": "short",
+      "expected": "optimism",
+      "split": "test_final",
+      "text": "Estoy convencido de que el próximo año será mucho mejor. Tengo planes nuevos, energía renovada y la certeza de que lo bueno está por venir."
+    },
+    {
+      "id": "dev_es_optimism_medium",
+      "lang": "es",
+      "length": "medium",
+      "expected": "optimism",
+      "split": "dev",
+      "text": "Sí, el negocio apenas empieza y queda muchísimo por construir, pero tengo una corazonada buenísima. Cada semana aparece un cliente nuevo, el equipo está motivado y las ideas fluyen. Algo me dice que dentro de un año vamos a mirar atrás y sonreír al ver cuánto crecimos. El futuro se ve luminoso y yo estoy listo para recibirlo con los brazos abiertos."
+    },
+    {
+      "id": "dev_es_optimism_long",
+      "lang": "es",
+      "length": "long",
+      "expected": "optimism",
+      "split": "dev",
+      "text": "Acabo de mudarme a una ciudad donde no conozco a nadie, con dos maletas y un contrato de seis meses, y aun así me desperté hoy con una confianza inexplicable en que todo va a salir bien. Tengo la sensación de estar al inicio de un capítulo bueno: nuevas calles que explorar, gente por conocer, oportunidades que ni siquiera imagino todavía. Claro que habrá tropiezos, siempre los hay, pero esta vez los veo como parte del camino y no como amenazas. Me hice una lista de cosas por intentar este año y en lugar de abrumarme, me emociona. Algo dentro de mí dice que las piezas van a ir encajando una por una, y le creo. El futuro tiene cara de aventura prometedora, y pienso caminar hacia él con paso firme y esperanza intacta."
+    },
+    {
+      "id": "test_en_optimism_short",
+      "lang": "en",
+      "length": "short",
+      "expected": "optimism",
+      "split": "test_final",
+      "text": "Things are finally turning around, I can feel it. Better days are coming, and honestly, I can't wait to meet them."
+    },
+    {
+      "id": "dev_en_optimism_medium",
+      "lang": "en",
+      "length": "medium",
+      "expected": "optimism",
+      "split": "dev",
+      "text": "The treatment is working better than the doctors expected, and every week brings a little more strength back. We still have a road ahead of us, but for the first time in months the whole family is making summer plans again. Hope is a powerful medicine too, and right now we have plenty of it. I truly believe the worst is behind us."
+    },
+    {
+      "id": "dev_en_optimism_long",
+      "lang": "en",
+      "length": "long",
+      "expected": "optimism",
+      "split": "dev",
+      "text": "Everyone keeps telling me the industry is in crisis and this is a terrible time to start anything new, but I genuinely believe the opposite: this is exactly when the interesting opportunities appear. I've been sketching plans every night this week, full of an energy I haven't felt in years. The little prototype already works, two potential partners wrote back with enthusiasm, and every obstacle I've hit so far has turned out to have a door hidden in it somewhere. Maybe I'm being naive, but I prefer to call it faith with homework done: I know the risks, I've studied the numbers, and I still wake up convinced that a year from now we'll be celebrating. The horizon looks wide open from where I stand, and I intend to walk toward it whistling."
+    },
+    {
+      "id": "dev_es_curiosity_short",
+      "lang": "es",
+      "length": "short",
+      "expected": "curiosity",
+      "split": "dev",
+      "text": "¿Y esto cómo funciona por dentro? Me muero de ganas de desarmarlo y entender qué hace cada pieza. ¡Qué mecanismo tan intrigante!"
+    },
+    {
+      "id": "test_es_curiosity_medium",
+      "lang": "es",
+      "length": "medium",
+      "expected": "curiosity",
+      "split": "test_final",
+      "text": "Encontré en el ático una caja con cartas de 1952 escritas en una letra que no reconozco. ¿Quién las escribió? ¿Por qué las guardó mi abuelo si nunca habló de esta persona? Llevo toda la tarde investigando nombres y fechas, saltando de un archivo a otro. Cada pista abre tres preguntas nuevas y no puedo parar, necesito saber qué historia hay detrás."
+    },
+    {
+      "id": "dev_es_curiosity_long",
+      "lang": "es",
+      "length": "long",
+      "expected": "curiosity",
+      "split": "dev",
+      "text": "Todo empezó con una pregunta tonta durante el desayuno: ¿por qué los gatos ronronean? Tres horas después tenía doce pestañas abiertas, había leído sobre frecuencias de vibración, teorías de autocuración ósea y comunicación felina, y de alguna manera terminé en un artículo sobre cómo los astronautas duermen en gravedad cero. Así me pasa siempre: una duda jala a la otra y de pronto estoy explorando territorios que ni sabía que existían. Mi novia se burla de mis madrugadas de investigación absurda, pero es que no lo puedo evitar, el mundo está lleno de mecanismos escondidos y cada uno me parece fascinante. ¿Cómo deciden las hormigas sus rutas? ¿Por qué el agua caliente se congela a veces más rápido que la fría? Necesito saberlo todo, entenderlo todo, preguntarlo todo. La curiosidad no me deja en paz y, sinceramente, espero que nunca lo haga."
+    },
+    {
+      "id": "dev_en_curiosity_short",
+      "lang": "en",
+      "length": "short",
+      "expected": "curiosity",
+      "split": "dev",
+      "text": "Wait, how does that even work? Now I have to know. What's inside it, what makes it tick? I'm fascinated, tell me everything."
+    },
+    {
+      "id": "test_en_curiosity_medium",
+      "lang": "en",
+      "length": "medium",
+      "expected": "curiosity",
+      "split": "test_final",
+      "text": "The new neighbor receives a wooden crate every Tuesday, always at dawn, always from a different courier. What could possibly be in those boxes? I've started keeping a little log of the deliveries, and the pattern only deepens the mystery. I'm not nosy, I swear, I just desperately need to understand what's going on. The puzzle is eating me alive, in the best way."
+    },
+    {
+      "id": "dev_en_curiosity_long",
+      "lang": "en",
+      "length": "long",
+      "expected": "curiosity",
+      "split": "dev",
+      "text": "I found a word in an old dictionary today that no modern source seems to recognize, and it has completely hijacked my evening. Where did it come from? Who used it, and when did it die out? I've been digging through etymology forums, scanned manuscripts, and a delightfully obscure 19th-century glossary, and every partial answer spawns three better questions. This is how it always goes with me: I open one small door and discover a corridor of new ones, each more intriguing than the last. My tea went cold an hour ago and I haven't noticed until just now. There's a particular thrill in not knowing something and feeling the shape of the answer getting closer, like warm and cold in a children's game. I wonder if the library archive has anything on this. Tomorrow I'm absolutely going to find out."
+    },
+    {
+      "id": "dev_es_sadness_short",
+      "lang": "es",
+      "length": "short",
+      "expected": "sadness",
+      "split": "dev",
+      "text": "Hoy se cumplió un año sin ella y la casa sigue sintiéndose vacía. Hay días en que la tristeza pesa como un abrigo mojado."
+    },
+    {
+      "id": "dev_es_sadness_medium",
+      "lang": "es",
+      "length": "medium",
+      "expected": "sadness",
+      "split": "dev",
+      "text": "Vendieron la casa de mi infancia y hoy pasé por ahí por última vez. Vi las ventanas sin cortinas, el jardín descuidado donde aprendí a andar en bicicleta, y se me hizo un nudo en la garganta. No lloré ahí mismo, lloré en el auto, despacio, con esa pena lenta de despedirse de un lugar que ya solo existirá en la memoria."
+    },
+    {
+      "id": "test_es_sadness_long",
+      "lang": "es",
+      "length": "long",
+      "expected": "sadness",
+      "split": "test_final",
+      "text": "Mi mejor amigo se mudó al otro lado del mundo esta mañana. Lo acompañé al aeropuerto, hicimos bromas hasta el final como siempre, y cuando cruzó la puerta de embarque me quedé parado un rato largo mirando el espacio vacío por donde se fue. Volví en metro con los audífonos puestos sin música, viendo la ciudad pasar borrosa por la ventana. Veinte años de vernos cada semana, de tener a alguien que entendía mis silencios, y ahora un océano entero de por medio. Sé que seguiremos hablando, que hay videollamadas y mensajes, pero no es lo mismo y los dos lo sabemos. La casa se siente más callada esta noche, la ciudad más grande y más ajena. Hay una tristeza honda y mansa instalada en mi pecho, y creo que se va a quedar un buen rato."
+    },
+    {
+      "id": "dev_en_sadness_short",
+      "lang": "en",
+      "length": "short",
+      "expected": "sadness",
+      "split": "dev",
+      "text": "The house feels so empty since he passed. I keep setting two cups for coffee out of habit, and it breaks my heart every single time."
+    },
+    {
+      "id": "dev_en_sadness_medium",
+      "lang": "en",
+      "length": "medium",
+      "expected": "sadness",
+      "split": "dev",
+      "text": "We officially closed the bookstore today after thirty years. I turned the key, stood under the faded awning, and felt a grief I didn't expect for shelves and dust and decades of small conversations. Some losses don't roar; they just settle quietly on your shoulders. I walked home the long way, heavy-hearted, mourning a little world that no longer exists."
+    },
+    {
+      "id": "test_en_sadness_long",
+      "lang": "en",
+      "length": "long",
+      "expected": "sadness",
+      "split": "test_final",
+      "text": "I found out today that my childhood dog was put to sleep while I was away, and my parents didn't tell me until now because they didn't want to ruin my trip. I understand their reasons, I really do, but I keep thinking about how I wasn't there, how she might have looked for me at the door the way she always did. Fourteen years of that ridiculous tail thumping against the furniture every time I came home, and I didn't get to say goodbye. I've been sitting in my room all evening holding her old collar, crying on and off, feeling that deep hollow ache that comes when something loyal and warm leaves the world. The house will never sound the same without her nails clicking on the kitchen floor. Grief, I'm learning, is just love with nowhere left to go."
+    },
+    {
+      "id": "test_es_anger_short",
+      "lang": "es",
+      "length": "short",
+      "expected": "anger",
+      "split": "test_final",
+      "text": "¡Es el colmo! Me cancelaron el vuelo por tercera vez, sin aviso ni disculpa. Estoy furioso, esto es una falta de respeto total."
+    },
+    {
+      "id": "dev_es_anger_medium",
+      "lang": "es",
+      "length": "medium",
+      "expected": "anger",
+      "split": "dev",
+      "text": "Me enteré de que mi jefe presentó mi proyecto ante la directiva como si fuera suyo. Seis meses de mis noches y fines de semana, y el muy descarado ni me mencionó. Me hierve la sangre de solo recordar su sonrisita en la reunión. Esto no se queda así: mañana mismo pongo la queja formal, porque esta injusticia no la pienso tragar callado."
+    },
+    {
+      "id": "dev_es_anger_long",
+      "lang": "es",
+      "length": "long",
+      "expected": "anger",
+      "split": "dev",
+      "text": "Llevo cuatro meses pagando un seguro que ahora, justo cuando lo necesito, resulta que no cubre nada de lo que el vendedor me prometió. Llamé al servicio al cliente y me tuvieron una hora pasándome de departamento en departamento, cada agente contradiciendo al anterior, hasta que se cortó la llamada y nadie me devolvió el contacto. Volví a llamar y me dijeron, con un tono insoportable de indiferencia, que la letra pequeña del contrato lo aclara todo y que debí leerla mejor. ¡La letra pequeña! Me temblaban las manos de rabia al colgar. Es un abuso descarado, un sistema diseñado para agotarte hasta que te rindas. Pues conmigo se equivocaron: voy a documentar cada llamada, cada correo y cada cláusula, y voy a llegar hasta la última instancia posible. La indignación que siento ahora mismo no me cabe en el cuerpo."
+    },
+    {
+      "id": "test_en_anger_short",
+      "lang": "en",
+      "length": "short",
+      "expected": "anger",
+      "split": "test_final",
+      "text": "Are you kidding me? They towed my car from my own assigned spot! I'm absolutely livid, this is outrageous and someone is going to hear about it."
+    },
+    {
+      "id": "dev_en_anger_medium",
+      "lang": "en",
+      "length": "medium",
+      "expected": "anger",
+      "split": "dev",
+      "text": "The contractor took our deposit, ripped out half the kitchen, and vanished for three weeks, and now he has the audacity to send another invoice. My blood is boiling. We've been washing dishes in the bathtub while he posts vacation photos online. This level of disrespect is infuriating, and I am done being polite about it. He's hearing from our lawyer on Monday."
+    },
+    {
+      "id": "dev_en_anger_long",
+      "lang": "en",
+      "length": "long",
+      "expected": "anger",
+      "split": "dev",
+      "text": "Today I watched my coworker get blamed in front of the entire team for a failure that everyone in that room knew was management's fault. They needed a scapegoat, picked the one person too junior to defend herself, and delivered the humiliation with corporate smiles and phrases like accountability culture. I sat there feeling the heat rise up my neck, my jaw clenched so hard it ached. What enrages me most is the cowardice of it: the people responsible nodding along, protected by their titles, while she took notes on her own public execution. I spoke up, maybe too sharply, and I don't regret a single word. Injustice dressed up in professional language is still injustice, and the calm, deliberate cruelty of it makes me angrier than any shouted insult ever could. I am furious, and I intend to stay furious until this is made right."
+    },
+    {
+      "id": "dev_es_disgust_short",
+      "lang": "es",
+      "length": "short",
+      "expected": "disgust",
+      "split": "dev",
+      "text": "Abrí el refrigerador del apartamento rentado y casi vomito: comida podrida de hace meses, moho verde y un olor nauseabundo. Qué asco infinito."
+    },
+    {
+      "id": "test_es_disgust_medium",
+      "lang": "es",
+      "length": "medium",
+      "expected": "disgust",
+      "split": "test_final",
+      "text": "El restaurante se veía decente hasta que vi la cocina por la puerta entreabierta: grasa acumulada en capas, un trapeador gris sobre la mesa de preparación y al cocinero limpiándose las manos en un delantal que alguna vez fue blanco. Se me revolvió el estómago al instante. Dejé el plato a medio tocar, pagué y salí. Todavía siento náuseas de solo recordarlo."
+    },
+    {
+      "id": "dev_es_disgust_long",
+      "lang": "es",
+      "length": "long",
+      "expected": "disgust",
+      "split": "dev",
+      "text": "Ayudé a limpiar el departamento que dejaron los inquilinos anteriores de mi tía y todavía tengo el estómago revuelto. Había bolsas de basura sin sacar acumuladas en el balcón, con líquidos oscuros escurriendo entre ellas; el baño tenía una capa de mugre que ya formaba texturas, y debajo del sofá encontramos restos de comida fosilizados junto a algo peludo que preferí no identificar. El olor era una mezcla agria y dulzona que se pegaba a la ropa, de esas que sigues oliendo horas después aunque ya no estés ahí. Tuvimos que salir varias veces a respirar al pasillo porque las arcadas no nos dejaban trabajar. Me duché dos veces al llegar a casa y aún siento que tengo esa inmundicia impregnada. No entiendo, de verdad, cómo un ser humano puede vivir entre semejante porquería. Solo de escribirlo me vuelve el asco."
+    },
+    {
+      "id": "dev_en_disgust_short",
+      "lang": "en",
+      "length": "short",
+      "expected": "disgust",
+      "split": "dev",
+      "text": "There was a cockroach floating in my soup. In the soup I had already half eaten. I'm gagging just thinking about it, absolutely revolting."
+    },
+    {
+      "id": "test_en_disgust_medium",
+      "lang": "en",
+      "length": "medium",
+      "expected": "disgust",
+      "split": "test_final",
+      "text": "Someone in this office keeps leaving their used tissues on the shared kitchen counter, right next to the coffee machine, and today I watched them lick their fingers while serving communal donuts. My skin is crawling. The sheer grossness of it has put me off eating anything in this building ever again. I feel queasy every time I walk past that kitchen now."
+    },
+    {
+      "id": "dev_en_disgust_long",
+      "lang": "en",
+      "length": "long",
+      "expected": "disgust",
+      "split": "dev",
+      "text": "We pulled back the carpet in the old house this weekend and I am still shuddering at what we found. Decades of accumulated filth had formed an actual crust underneath: matted hair, dead insects in quantities I didn't think possible, unidentifiable sticky patches that had fused with the floorboards, and in one corner, the flattened remains of something that had clearly been decomposing there since another presidency. The smell hit us like a physical wall, sour and thick, and my brother had to run outside to dry-heave in the yard. I wore two masks and gloves and still felt contaminated for the rest of the day. I must have washed my hands a dozen times and the sensation of that grime wouldn't leave me. Some things, once seen, cannot be unseen. My stomach turns over just describing it."
+    },
+    {
+      "id": "dev_es_fear_short",
+      "lang": "es",
+      "length": "short",
+      "expected": "fear",
+      "split": "dev",
+      "text": "Escuché pasos en el techo a las tres de la madrugada y se me heló la sangre. Estoy temblando, no me atrevo ni a moverme."
+    },
+    {
+      "id": "dev_es_fear_medium",
+      "lang": "es",
+      "length": "medium",
+      "expected": "fear",
+      "split": "dev",
+      "text": "El médico me dijo que los resultados salieron raros y que necesita repetir los análisis el lunes. Es viernes. Tengo todo el fin de semana por delante con este nudo en el estómago, imaginando lo peor a cada rato. Me tiemblan las manos cuando lo pienso. Nunca había sentido un miedo tan físico, tan instalado en el cuerpo, como esta espera."
+    },
+    {
+      "id": "test_es_fear_long",
+      "lang": "es",
+      "length": "long",
+      "expected": "fear",
+      "split": "test_final",
+      "text": "El temblor empezó cuando estaba sola en el octavo piso de la oficina. Primero fue un movimiento suave, casi una duda, y por un segundo pensé que eran los vecinos de arriba moviendo muebles. Después el edificio entero crujió y el suelo se volvió algo vivo bajo mis pies. Sentí el pánico subir como agua helada por la espalda: las piernas no me respondían, el corazón me golpeaba el pecho con una violencia que dolía, y mi mente repetía una sola palabra en bucle: sal, sal, sal. Bajé las escaleras entre desconocidos igual de pálidos que yo, todos en ese silencio extraño del terror compartido. Ya pasó, dicen que no fue tan fuerte, pero yo sigo con el cuerpo en alerta, dando brincos con cada ruido, sin poder soltar este miedo que se me quedó atorado en los huesos."
+    },
+    {
+      "id": "dev_en_fear_short",
+      "lang": "en",
+      "length": "short",
+      "expected": "fear",
+      "split": "dev",
+      "text": "The brakes didn't respond for two full seconds on the highway. My heart is still pounding and my hands won't stop shaking."
+    },
+    {
+      "id": "dev_en_fear_medium",
+      "lang": "en",
+      "length": "medium",
+      "expected": "fear",
+      "split": "dev",
+      "text": "My son was supposed to be home by ten and it's almost midnight. His phone goes straight to voicemail, none of his friends answer, and every car that passes the window makes my heart leap and then sink. I'm pacing the kitchen, cold with dread, bargaining with the universe. This specific terror, the not-knowing, is the worst feeling a parent can carry."
+    },
+    {
+      "id": "test_en_fear_long",
+      "lang": "en",
+      "length": "long",
+      "expected": "fear",
+      "split": "test_final",
+      "text": "Halfway through the night dive, my flashlight flickered twice and died, and the darkness that swallowed me was absolute in a way I had never experienced on land. I froze, suspended in black water, suddenly aware of my own breathing, too fast, too loud in the regulator. Which way was up? My mind, usually reliable, dissolved into pure animal panic: a cold electric current down my spine, hands trembling so hard I could barely work the backup light. The thirty seconds it took to find and switch it on stretched into a private eternity where every childhood fear of deep water came back at once, intact and enormous. I finished the dive, technically, but something primal in me stayed clenched until my boots touched the boat deck. Tonight, every time I close my eyes, I'm back in that blackness, and my pulse spikes all over again."
+    },
+    {
+      "id": "test_es_neutral_short",
+      "lang": "es",
+      "length": "short",
+      "expected": "neutral",
+      "split": "test_final",
+      "text": "La reunión quedó programada para el jueves a las diez. Hay que llevar el informe impreso y la presentación en una memoria USB."
+    },
+    {
+      "id": "dev_es_neutral_medium",
+      "lang": "es",
+      "length": "medium",
+      "expected": "neutral",
+      "split": "dev",
+      "text": "El supermercado cambió de horario este mes: ahora abre de ocho a nueve entre semana y de nueve a ocho los domingos. La sucursal del centro sigue igual, aunque movieron la panadería al fondo del local, junto a los lácteos. El estacionamiento mantiene las dos horas gratis presentando el ticket de compra en la caja. Los precios de la fruta están más o menos como siempre."
+    },
+    {
+      "id": "dev_es_neutral_long",
+      "lang": "es",
+      "length": "long",
+      "expected": "neutral",
+      "split": "dev",
+      "text": "El trámite de renovación de la licencia tiene tres pasos. Primero se llena el formulario en línea con los datos personales y el número del documento anterior; el sistema genera un folio que conviene guardar. Después se paga en el banco o por transferencia, usando la referencia que aparece en el folio; el comprobante tarda hasta veinticuatro horas en reflejarse. Por último se agenda la cita en la oficina, donde toman la fotografía y entregan el documento el mismo día si se llega antes del mediodía. Los requisitos son los de siempre: identificación vigente, comprobante de domicilio no mayor a tres meses y el pago realizado. Las oficinas atienden de lunes a viernes de nueve a cuatro, y los sábados solo la sede principal, de nueve a una. En temporada alta conviene agendar con dos semanas de anticipación."
+    },
+    {
+      "id": "test_en_neutral_short",
+      "lang": "en",
+      "length": "short",
+      "expected": "neutral",
+      "split": "test_final",
+      "text": "The package is scheduled to arrive on Wednesday between nine and noon. Someone needs to be home to sign for it."
+    },
+    {
+      "id": "dev_en_neutral_medium",
+      "lang": "en",
+      "length": "medium",
+      "expected": "neutral",
+      "split": "dev",
+      "text": "The quarterly report covers three regions and follows the usual structure: revenue summary first, then operating costs, then the appendix with the raw tables. Page numbers restart at each section. The data comes from the same sources as last quarter, with the exception of the northern region, which now reports monthly instead of weekly. The review meeting is set for the fifteenth."
+    },
+    {
+      "id": "dev_en_neutral_long",
+      "lang": "en",
+      "length": "long",
+      "expected": "neutral",
+      "split": "dev",
+      "text": "The building maintenance schedule for next month is as follows. Water will be shut off on the first Tuesday from nine to one for routine pipe inspection on floors three through seven. The elevator on the east wing will be serviced the following Thursday, during which residents are asked to use the west elevator or the stairs. Window cleaning is planned for the second week, weather permitting, starting with the north face. The parking garage will repaint lane markings over the weekend of the twentieth, section by section, so vehicles will need to be moved according to the notices posted in each level's bulletin board. Trash collection remains on its normal schedule throughout. Any questions can be directed to the management office during business hours, Monday through Friday, nine to five."
+    }
+  ]
+}
