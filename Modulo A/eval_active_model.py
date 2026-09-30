@@ -40,6 +40,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from demo_emotion_detector import EmotionDetector  # noqa: E402
+from plot_style import fig_title  # noqa: E402
 
 # ── Rutas ─────────────────────────────────────────────────────────────────────
 ONNX_DIR     = HERE / 'onnx'
@@ -490,7 +491,8 @@ def make_figure(df_all, df_dev, df_test, locked):
     ax_em.set_ylim(0, 105); ax_em.set_ylabel('accuracy (%)', fontsize=8)
     ax_em.set_title('Por emoción (pooled, n=6 c/u)', fontsize=10)
 
-    fig.suptitle(
+    fig_title(
+        fig,
         f'Validación del modelo activo ({SOURCE_RUN})  ·  '
         f"config: mt={locked['min_tokens']}, ema={locked['ema_alpha']}, "
         f"bias_neutral={locked['neutral_bias']:+.2f}  ·  "
@@ -549,7 +551,8 @@ def make_compare_figure(df_dev, df_test, df_all,
     ax_lat.set_title(f'Latencia de inferencia (CPU) — INT8 ~{sp:.1f}× más rápido')
     ax_lat.legend(fontsize=8)
 
-    fig.suptitle(
+    fig_title(
+        fig,
         f'FP32 vs INT8 ({SOURCE_RUN})  ·  '
         f"e2e INT8 p95 {e2e['ONNX INT8 CPU']['p95']:.1f}ms / "
         f"FP32 p95 {e2e['ONNX FP32 CPU']['p95']:.1f}ms", fontsize=11)
@@ -560,5 +563,38 @@ def make_compare_figure(df_dev, df_test, df_all,
     plt.close(fig)
 
 
+def _dfs_from_records(records):
+    """Split a flat list of per-scenario records into (dev, test, all)."""
+    df = pd.DataFrame(records)
+    df_dev = df[df['split'] == 'dev'].reset_index(drop=True)
+    df_test = df[df['split'] == 'test_final'].reset_index(drop=True)
+    return df_dev, df_test, df
+
+
+def render_from_json(path: Path | None = None):
+    """Regenerate fig13/fig14 from a saved eval_results JSON.
+
+    Decouples plotting from measurement: accuracy is deterministic but
+    wall-clock latency is not, so figures are re-rendered from the
+    committed results instead of re-running the (noisy) benchmark. Honor
+    MONIKA_FIG_TITLES to drop the banner for paper-ready output.
+    """
+    path = Path(path) if path else (
+        HERE / 'data' / f'eval_results_{SOURCE_RUN}.json')
+    data = json.loads(path.read_text())
+    df_dev, df_test, df_all = _dfs_from_records(data['per_scenario'])
+    df_dev32, df_test32, df_all32 = _dfs_from_records(data['per_scenario_fp32'])
+    lat = data['latency_ms']
+    make_figure(df_all, df_dev, df_test, data['locked_config'])
+    print('✔ Figura: figures/fig13_eval_active_model.png/.pdf')
+    make_compare_figure(df_dev, df_test, df_all, df_dev32, df_test32, df_all32,
+                        lat['fixed_length'], lat['end_to_end'])
+    print('✔ Figura: figures/fig14_eval_fp32_vs_int8.png/.pdf')
+    print(f'(rendered from {path.name}; latency not re-measured)')
+
+
 if __name__ == '__main__':
-    main()
+    if '--render-only' in sys.argv:
+        render_from_json()
+    else:
+        main()

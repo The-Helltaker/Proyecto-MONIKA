@@ -17,3 +17,12 @@ Modulo A/onnx/*
 
 # Exports y figuras de variantes experimentales (regenerables con los notebooks)
 Modulo A/experiments/
+
+# LaTeX: artefactos de compilación (el PDF sí se versiona).
+Modulo A/*.aux
+Modulo A/*.log
+Modulo A/*.bbl
+Modulo A/*.blg
+Modulo A/*.out
+Modulo A/*.xdv
+Modulo A/*.toc

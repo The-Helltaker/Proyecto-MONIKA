@@ -110,6 +110,14 @@ latency (NB03 methodology), and writes `data/eval_results_<run>.json` +
 `figures/fig13_eval_active_model.png/pdf` (accuracy) +
 `figures/fig14_eval_fp32_vs_int8.png/pdf` (quantization cost + latency).
 
+> ⚠️ **Latency is not deterministic** (wall-clock; varies with CPU load) while
+> accuracy is. A full re-run **overwrites the latency numbers** the paper and this
+> file cite. To regenerate fig13/fig14 (e.g. for the paper) **without** re-measuring,
+> use `python eval_active_model.py --render-only` — it re-plots from the committed
+> JSON. The `MONIKA_FIG_TITLES=0` env var drops the embedded "Figura N" banner for
+> paper-ready figures (default ON for development); the flag lives in `plot_style.py`
+> and is wired into `eval_active_model.py` and notebooks 01–03.
+
 Results for the active run `..._20260612_003247` (INT8, shipped config
 `min_tokens=128, ema_alpha=0.40, no logit_bias`):
 
