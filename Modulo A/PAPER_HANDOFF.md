@@ -136,9 +136,11 @@ GPU via `CUDAExecutionProvider` is used automatically when available; this machi
   boundary, or `2 × min_tokens` regardless.
 - EMA α = 0.40 (unchanged). `confidence_floor` = 0.65 in production; `flush()` always emits regardless.
 - `set_personality(thresholds, logit_bias)` adjusts logits pre-softmax without retraining (unchanged).
-- Disgust 0.68 threshold: per `CLAUDE.md` this lives in the **Output Formatter**, while the shipped
-  `detector_config.json` has `thresholds={}`. Reconcile §5's "threshold removed" claim with this —
-  state precisely where the 0.68 lives and that the model path uses `thresholds={}`.
+- Disgust 0.68 threshold: **resolved (2026-09-30)**. The 0.68 is not applied anywhere in
+  production: `detector_config.json`, the demo and the eval all use `thresholds={}`. It belonged to the
+  English-only baseline. The old `CLAUDE.md` claim was wrong and has been corrected, and the paper now says so.
+- **Reframe (2026-09-30):** Módulo A now classifies the *user's* text; the assistant's emotion comes
+  from inline LLM tags (README §4.1/§4.5). main.tex has been reframed accordingly; numbers unchanged.
 
 ---
 
