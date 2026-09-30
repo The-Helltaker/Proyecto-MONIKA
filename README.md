@@ -6,7 +6,7 @@
 
 DOCUMENTO DE ARQUITECTURA Y DISEÑO DEL SISTEMA
 
-Versión 1.0  ·  Abril 2026
+Versión 1.4  ·  Septiembre 2026 (v1.0 Abril 2026)
 
 **\[ PRIVADO — USO PERSONAL \]**
 
@@ -38,13 +38,15 @@ Versión 1.0  ·  Abril 2026
 
 **4\.** Módulos del Sistema	8
 
-  4.1 Módulo A — Detección de emociones en texto	8
+  4.1 Módulo A — Detección de emociones en texto del usuario	8
 
   4.2 Módulo B — Lip Sync	9
 
   4.3 Módulo C — Detección de emociones en voz	9
 
   4.4 Módulos CV-A y CV-B — Computer Vision (opcionales)	10
+
+  4.5 Emoción del asistente — Tags inline del LLM
 
 **5\.** Tool Calling y Herramientas Externas	11
 
@@ -81,8 +83,6 @@ La meta final es un dispositivo físico autónomo con micrófono, pantalla holog
 ▸ **Integración en dispositivo físico con hologramas, micrófono y cámara.**Fase 2 — Prototipo hardware:
 
 ▸ **Versión comercial con marketplace de modelos, voces y personalidades.**Fase 3 — Producto:
-
-paru \-S \--noconfirm onlyoffice-bin
 
 # **// 2\. FUNDAMENTOS Y REGLAS DE TRABAJO COLABORATIVO**
 
@@ -144,6 +144,8 @@ El sistema se compone de capas bien definidas que procesan la entrada del usuari
 
 **NOTE:** *Diagrama de arquitectura: insertar imagen exportada del diagrama SVG aquí. (Ver diagrama en el chat de diseño)*
 
+**NOTE:** *Los diagramas de Documentacion/ (arquitectura\_sistema\_asistente\_avatar\_v5.svg, module\_a\_updated\_dual\_output.svg) y el .docx son anteriores a la decisión del 2026-09-30: todavía muestran al Módulo A clasificando la salida del LLM. Este README es la versión vigente.*
+
 ## **\> 3.1 Descripción del flujo principal**
 
 El flujo base (sin módulos opcionales de Computer Vision) opera así:
@@ -154,15 +156,17 @@ El flujo base (sin módulos opcionales de Computer Vision) opera así:
 
 ▸ En paralelo, el Módulo C analiza el audio del usuario para detectar su estado emocional.
 
-▸ El LLM recibe el texto transcrito más el contexto emocional del usuario y genera una respuesta.
+▸ El Módulo A clasifica la emoción del texto del usuario (escrito o transcrito por el STT).
+
+▸ El LLM recibe el texto del usuario más su contexto emocional (Módulos A y C) y genera una respuesta. La respuesta lleva tags de emoción inline (`<joy> Texto… <neutral> Texto…`) tomados del repertorio configurado (ver sección 4.5).
 
 ▸ Si la respuesta requiere una herramienta externa, el Orquestador gestiona la llamada y devuelve el resultado al LLM.
 
-▸ El módulo Text to Speech convierte la respuesta a voz con la emoción correspondiente.
+▸ El Emotion Tag Parser extrae los tags del stream del LLM, entrega el texto limpio por segmentos al TTS Engine (cada segmento con su tono de voz) y emite un EmotionEvent por cada cambio de emoción al Avatar Controller (expresión visual).
 
-▸ El Módulo A detecta la emoción del texto generado y distribuye el resultado al Avatar Controller (expresión visual) y al TTS Engine (tono de voz antes de arrancar la síntesis); el Módulo B sincroniza el movimiento labial con el audio.
+▸ El módulo Text to Speech convierte cada segmento a voz con la emoción correspondiente; el Módulo B sincroniza el movimiento labial con el audio.
 
-▸ El Avatar Controller recibe señales de los módulos A, B y C y orquesta el estado visual del modelo 3D.
+▸ El Avatar Controller recibe señales del Emotion Tag Parser (emoción del asistente), de los Módulos A y C (emoción del usuario, para reacciones empáticas) y del Módulo B (visemas), y orquesta el estado visual del modelo 3D.
 
 ▸ El motor de render muestra el avatar con las animaciones, expresiones y gestos correspondientes.
 
@@ -172,7 +176,7 @@ El sistema completo debe correr localmente en hardware de consumo. Estrategias p
 
 ▸ **El LLM empieza a hablar antes de terminar de generar toda la respuesta.**Streaming por chunks:
 
-▸ **El Módulo A analiza las primeras palabras del LLM para anticipar el estado emocional antes de que empiece el audio.**Anticipación emocional:
+▸ **El LLM emite el tag de emoción como primer token de cada segmento, así que la emoción se conoce antes de que exista el texto a sintetizar, sin costo de inferencia adicional.**Emoción anticipada:
 
 ▸ **Usar visemas deterministas mapeados a fonemas en lugar de un modelo pesado frame a frame.**Lip sync ligero:
 
@@ -182,36 +186,56 @@ El sistema completo debe correr localmente en hardware de consumo. Estrategias p
 
 # **// 4\. MÓDULOS DEL SISTEMA**
 
-## **\> 4.1 Módulo A — Detección de emociones en texto**
+## **\> 4.1 Módulo A — Detección de emociones en texto del usuario**
 
-**ℹ**  *Módulo principal para el proyecto de clase. Output actualizado: ahora alimenta tanto al Avatar Controller como al TTS Engine.*
+**ℹ**  *Módulo principal para el proyecto de clase.*
 
-| MÓDULO | A — Detección de emociones en texto |
+**DECISIÓN (2026-09-30) — Cambio de rol del Módulo A.** El Módulo A deja de clasificar el texto generado por el LLM y pasa a clasificar el **texto del usuario**.
+
+*Razón:* la emoción del asistente la conoce mejor el propio LLM, que la emite como tags inline (sección 4.5). Así sale antes (primer token del segmento, en vez de esperar \~128 tokens), permite cambiar de emoción dentro de un mismo mensaje y se amplía el repertorio sin reentrenar. Tampoco hay distribution shift, porque el LLM entiende su propio contexto y personalidad.
+
+En cambio, la emoción del usuario no la da el LLM gratis. Para eso un clasificador rápido y separado sí aporta, y GoEmotions (texto humano de Reddit) se parece mucho más a lo que escribe un usuario que a lo que genera un asistente. El modelo entrenado, la evaluación y el paper se conservan; solo cambia su lugar en el pipeline.
+
+| MÓDULO | A — Detección de emociones en texto del usuario |
 | :---- | :---- |
 | **Tipo de problema** | Clasificación |
-| **Input** | Texto generado por el LLM (streaming por chunks) |
-| **Output** | {"emotion": str, "confidence": float} |
-| **Destinos del output** | Avatar Controller (expresión visual) \+ TTS Engine (tono de voz) |
-| **Dataset** | GoEmotions — Google Research (Demszky et al., ACL 2020\) |
-| **Modelo base** | DistilBERT fine-tuneado \+ ONNX Runtime INT8 |
-| **Clases** | 12 (colapsadas desde las 28 originales de GoEmotions) |
+| **Input** | Texto del usuario — escrito, o transcripción del STT (mensaje completo) |
+| **Output** | EmotionEvent {"emotion": str, "confidence": float, "timestamp_ms": float, "source": "user_text"} |
+| **Destinos del output** | LLM (contexto de sistema: 'El usuario parece frustrado') \+ Avatar Controller (reacción empática) |
+| **Dataset** | GoEmotions — Google Research (Demszky et al., ACL 2020\) \+ traducción ES (mrm8488/go\_emotions-es-mt) |
+| **Modelo base** | distilbert-base-multilingual-cased fine-tuneado \+ ONNX Runtime INT8 |
+| **Clases** | 10 (colapsadas desde las 28 originales de GoEmotions) |
 | **Prioridad** | Alta — módulo principal del proyecto de clase |
 
 **— Interfaz del módulo**
 
 Entrada:
 
-◆  detector.push(chunk: str) \-\> None — recibe chunks en streaming, no bloqueante
+◆  detector.classify(text: str) \-\> EmotionEvent — clasifica un mensaje completo del usuario (bloqueante, \~2–6 ms en CPU INT8). Equivale a push(text) \+ flush() de la implementación actual.
 
-◆  detector.flush() \-\> None — señala fin de turno del LLM
+◆  detector.push(chunk: str) / detector.flush() — se conservan para texto en streaming (p. ej. un STT incremental); flush() siempre emite.
 
-Salida (contrato fijo, ambos destinos consumen el mismo objeto):
+Salida: EmotionEvent con el contrato común de la sección 4.5, con source = "user_text".
 
-{"emotion": "str", "confidence": 0.0}
+**— Inyección al LLM**
 
-**— Estrategia de timing con el TTS**
+La emoción del usuario se agrega como contexto del turno, por ejemplo `[emoción del usuario: sadness (0.81)]`, solo si confidence ≥ confidence\_floor (0.65, el mismo umbral que ya usa el detector). Por debajo del umbral, o con neutral, no se inyecta nada, para no sesgar al LLM con predicciones dudosas. El LLM la toma como una pista, no como un hecho: el modelo acierta \~60–67% en el set manual (ver Estado actual).
 
-El TTS espera el primer EmotionEvent antes de arrancar la síntesis. El Módulo A procesa los primeros chunks (\~15–40ms en CPU con ONNX) y emite la etiqueta antes de que el lag sea perceptible. El texto sigue fluyendo al TTS en paralelo durante ese tiempo — no se bloquea el pipeline completo, solo el arranque de la síntesis.
+**— Estado actual (2026-09-30)**
+
+◆  Modelo activo: distilbert-base-multilingual-cased, run 20260612\_003247 — test F1-macro 0.544 (GoEmotions EN+ES).
+
+◆  Validación manual end-to-end (60 escenarios, EN+ES): test\_final 60.0%, pooled 66.7%. Latencia INT8 e2e p95 3.1 ms.
+
+◆  Los escenarios del set manual son relatos en primera persona escritos por humanos ("We won! I'm jumping around…"), es decir, el mismo tipo de texto que escribe un usuario. La validación ya mide el nuevo rol. Queda sin cubrir el estilo conversacional corto dirigido a un asistente ("ya no sé qué hacer con esto") y las transcripciones del STT (pendiente, sección 9).
+
+**— Fusión con el Módulo C**
+
+Cuando ambos estén disponibles, el Módulo A (qué dice el usuario) y el Módulo C (cómo lo dice) se combinan antes de inyectarse al LLM. Por ejemplo, "está bien" con voz tensa → la emoción de voz tiene prioridad. La regla de fusión queda pendiente (sección 9) hasta que exista el Módulo C.
+
+**— Estrategia de timing con el TTS (histórico)**
+
+*Obsoleto desde el cambio de rol del 2026-09-30.* El tono del TTS ahora viene de los tags del LLM (sección 4.5). Se conservan abajo los candidatos de TTS evaluados.
 
 TTS candidatos evaluados:
 
@@ -227,17 +251,19 @@ TTS candidatos evaluados:
 
 El asistente puede tener personalidades excéntricas definidas por el usuario (orgulloso, irritable, muy cariñoso, etc.). Esto introduce distribution shift respecto al dataset de entrenamiento (GoEmotions, distribución neutral de Reddit). La solución adoptada es temperature scaling por personalidad: ajuste de logits antes del softmax según un prior de clase configurable por perfil, sin necesidad de re-entrenar el modelo.
 
+*Nota (2026-09-30):* con el cambio de rol, el Módulo A ya no clasifica texto del asistente, así que este problema desaparece: la personalidad se expresa directamente en los tags del LLM. set\_personality() se conserva en el código, pero ya no es necesario en el pipeline.
+
 **— Stack técnico**
 
 | COMPONENTE | DECISIÓN Y JUSTIFICACIÓN |
 | :---- | :---- |
-| **Modelo base** | DistilBERT fine-tuneado — retiene \~97% del performance de BERT con 40% menos parámetros y \~60% menos latencia |
+| **Modelo base** | distilbert-base-multilingual-cased fine-tuneado (6 capas). DistilBERT retiene \~97% del performance de BERT con 40% menos parámetros y \~60% menos latencia; la variante multilingüe cubre EN+ES |
 | **Runtime** | ONNX Runtime local con cuantización INT8 para hardware modesto |
-| **Dataset** | GoEmotions (Google Research, Demszky et al., ACL 2020\) — 58,000 comentarios de Reddit, 28 emociones multi-label |
+| **Dataset** | GoEmotions (Google Research, Demszky et al., ACL 2020\) — 58,000 comentarios de Reddit, 28 emociones multi-label \+ traducción automática ES (mrm8488/go\_emotions-es-mt) |
 | **Descarga** | google-research-datasets/go\_emotions vía HuggingFace Datasets (fuente canónica, splits reproducibles) |
-| **Clases finales** | 12 (colapsadas desde 28 — criterio: co-ocurrencia empírica \+ inspección cualitativa) |
+| **Clases finales** | 10 (colapsadas desde 28 en dos pasos: 28 → 12 → 10; criterio: co-ocurrencia empírica \+ inspección cualitativa \+ confusión del primer entrenamiento) |
 
-**— Esquema de colapso de clases (28 → 12\)**
+**— Esquema de colapso de clases (28 → 12\), versión inicial; el esquema vigente de 10 clases está en "Cambios al esquema de clases"**
 
 El colapso emerge de evidencia empírica (co-ocurrencia \+ inspección cualitativa), no de decisión editorial a priori. Ratio de desbalance original: \~70:1 (neutral vs. embarrassment).
 
@@ -323,6 +349,8 @@ Esquema final: joy · love · admiration · optimism · curiosity · sadness · 
 
 **— Resultados finales — Test set**
 
+**ℹ**  *Histórico: esta tabla corresponde al baseline solo inglés (distilbert-base-uncased, F1-macro 0.56 sobre test EN). El modelo activo es el multilingüe EN+ES (F1-macro 0.544 sobre test EN+ES, n=10,824); ver "Estado actual" arriba y Modulo A/main.tex.*
+
 Mejor checkpoint: época 3\. Resultados incluyen el threshold calibrado para disgust.
 
 | CLASE | PRECISION | RECALL | F1 | SUPPORT |
@@ -341,7 +369,7 @@ Mejor checkpoint: época 3\. Resultados incluyen el threshold calibrado para dis
 
 **ℹ**  *Contexto para el paper: GoEmotions original reporta F1 promedio de 0.46 con BERT-base sobre su taxonomía completa. Este sistema alcanza 0.56 con DistilBERT sobre 10 clases colapsadas empíricamente.*
 
-**ℹ**  *Nota sobre neutral: recall bajo (0.43) — comportamiento aceptable y deliberado: un asistente con personalidad excéntrica debe emitir neutral con menor frecuencia que su distribución en Reddit.*
+**ℹ**  *Nota sobre neutral: recall bajo (0.43) — comportamiento aceptable y deliberado: un asistente con personalidad excéntrica debe emitir neutral con menor frecuencia que su distribución en Reddit.* *(Razonamiento previo al cambio de rol. Clasificando al usuario, un neutral bajo significa que se inyectan más emociones dudosas al LLM; el confidence\_floor de la inyección lo mitiga.)*
 
 **— Calibración de threshold para disgust**
 
@@ -359,7 +387,7 @@ Distribución de probabilidades en verdaderos positivos vs falsos positivos:
 | 0.84 (máx F1) | 0.59 | 0.36 | 0.44 |
 | 0.68 (elegido) ✓ | 0.47 | 0.53 | 0.50 |
 
-**ℹ**  *Decisión de arquitectura: el threshold NO vive en el modelo sino en el Output Formatter del Módulo A. El modelo devuelve probabilidades crudas y el formatter aplica thresholds por clase antes de emitir el EmotionEvent. Permite configurar thresholds por personalidad sin reentrenar.*
+**ℹ**  *Decisión de arquitectura: el threshold NO vive en el modelo sino en el Output Formatter del Módulo A. El modelo devuelve probabilidades crudas y el formatter aplica thresholds por clase antes de emitir el EmotionEvent. Permite configurar thresholds sin reentrenar.* *(Estado actual: el modelo activo multilingüe se exporta con thresholds = {} en onnx/detector\_config.json. El threshold de disgust era un artefacto del baseline inglés y no se aplica en producción. Los thresholds "por personalidad" dejaron de tener sentido con el cambio de rol del 2026-09-30. El mecanismo del Output Formatter se conserva por si hace falta.)*
 
 THRESHOLDS \= {'disgust': 0.68}
 
@@ -383,7 +411,7 @@ THRESHOLDS \= {'disgust': 0.68}
 
 ◆  figures/fig08\_confusion\_matrix.{png,pdf} — confusion matrix normalizada
 
-**ℹ**  *Siguiente paso: Notebook 03 — exportación a ONNX con cuantización INT8, benchmark de latencia en CPU, y construcción del EmotionDetector con interfaz push/flush \+ EmotionEvent bus y threshold integrado en el Output Formatter.*
+**ℹ**  *Notebook 03 (hecho): exportación a ONNX FP32 → INT8, benchmark de latencia en CPU y EmotionDetector con interfaz push/flush \+ EmotionEvent bus y threshold integrado en el Output Formatter. La validación end-to-end está en eval\_active\_model.py.*
 
 ## **\> 4.2 Módulo B — Lip Sync**
 
@@ -416,6 +444,8 @@ THRESHOLDS \= {'disgust': 0.68}
 
 **NOTE:** *No se requiere un LLM especial. La emoción del usuario se inyecta como contexto en el prompt del sistema. El LLM ajusta su tono naturalmente sin fine-tuning adicional.*
 
+**NOTE:** *Complementa al Módulo A: A detecta la emoción en el texto del usuario (qué dice) y C en su voz (cómo lo dice). Ambos emiten el mismo EmotionEvent (source = "user_voice" en C) y se fusionan antes de inyectarse al LLM (ver 4.1).*
+
 ## **\> 4.4 Módulos CV-A y CV-B — Computer Vision (opcionales)**
 
 Capa completamente opcional. El sistema funciona perfectamente sin estos módulos. Se conectan al LLM sin modificar la arquitectura base. Disponibles solo en el producto Pro.
@@ -438,9 +468,73 @@ Capa completamente opcional. El sistema funciona perfectamente sin estos módulo
 | **Compatibilidad objetivo** | Windows, macOS, Linux (cliente ligero multiplataforma) |
 | **Diferenciador vs Razer AVA** | AVA requiere USB-C a PC permanente. Este módulo es opcional vía red local. |
 
-paru \-S \--noconfirm onlyoffice-bin
-
 **NOTE:** *Decisión de producto: producto base sin cámara (\~$150-250 est.), producto Pro con CV-A y soporte CV-B (\~$300-450 est.). Ambos comparten la misma arquitectura de software.*
+
+## **\> 4.5 Emoción del asistente — Tags inline del LLM**
+
+**DECISIÓN (2026-09-30).** La emoción del asistente ya no la clasifica un modelo aparte: el LLM la declara con tags inline al generar su respuesta. Reemplaza el rol anterior del Módulo A (ver 4.1 para la razón). No requiere entrenamiento; es un contrato de prompt más un parser.
+
+| COMPONENTE | Emotion Tag Parser |
+| :---- | :---- |
+| **Tipo** | Determinista (sin ML) |
+| **Input** | Stream de tokens del LLM con tags inline |
+| **Output 1** | Segmentos de texto limpio \+ emoción → TTS Engine |
+| **Output 2** | EmotionEvent por cada cambio de emoción → Avatar Controller |
+| **Configuración** | config/emotions.json — repertorio de emociones (fuente única) |
+
+**— Formato del tag**
+
+◆  `<emocion>` al inicio de cada segmento. Opcionalmente con intensidad: `<joy:0.6>` (0–1; si no se indica, 1.0).
+
+◆  Ejemplo: `<joy> ¡Claro que sí! <curiosity> Oye, ¿y para qué lo necesitas?`
+
+◆  Un tag aplica hasta el siguiente tag o hasta el fin del turno. Si la respuesta empieza sin tag, se usa el default del repertorio (neutral).
+
+◆  Los tags nunca llegan al TTS ni a los subtítulos: el parser los elimina del texto.
+
+**— Repertorio configurable (config/emotions.json)**
+
+Una sola fuente de verdad. Cada emoción define:
+
+◆  description, que se inserta en el system prompt para que el LLM sepa cuándo usarla, igual que la descripción de una tool;
+
+◆  aliases, sinónimos que el parser normaliza (p. ej. happy → joy);
+
+◆  avatar, el preset de expresión del modelo 3D;
+
+◆  tts, los parámetros de tono del TTS Engine.
+
+La lista de emociones que ve el LLM se genera desde este archivo, nunca se hardcodea en el prompt.
+
+**RULE:** Agregar una emoción no requiere reentrenar nada, pero sí requiere que exista su expresión en el avatar y su estilo en el TTS. Una emoción sin assets no se habilita (enabled: false). El repertorio real es el que el avatar y el TTS saben representar.
+
+**— Contrato común del EmotionEvent**
+
+Lo emiten el Emotion Tag Parser y los Módulos A y C; el Avatar Controller distingue el origen por source.
+
+{"emotion": "str", "confidence": 0.0, "timestamp_ms": 0.0, "source": "assistant_tag | user_text | user_voice"}
+
+Para source = "assistant_tag", confidence es la intensidad del tag.
+
+**— Robustez**
+
+◆  **Streaming:** un tag puede llegar partido entre tokens (`<jo` \+ `y>`). El parser retiene en buffer desde un `<` hasta cerrar el tag, con un largo máximo (si se excede, es texto normal).
+
+◆  **Tags inválidos:** se resuelven primero por aliases; si no hay coincidencia, se usa el default (neutral) y se registra en el log. Si el runtime es llama.cpp, una gramática GBNF puede restringir los tags al repertorio.
+
+◆  **Parpadeo:** el Avatar Controller mantiene cada expresión un tiempo mínimo configurable (p. ej. 1.5 s) y hace una transición suave entre expresiones. Los cambios más rápidos se agrupan.
+
+◆  **LLMs pequeños:** el system prompt incluye 2–3 ejemplos few-shot del formato.
+
+◆  **Segmentación para el TTS:** cada segmento de tag se divide además por límites de oración, para que el TTS arranque con la primera oración sin esperar al siguiente tag.
+
+◆  **Tool calling:** los tags solo aplican al texto hablado. Las llamadas a herramientas del Orquestador no llevan tags, y mientras dura una tool el avatar muestra su estado de herramienta (sección 5.3), no una emoción.
+
+◆  **Historial:** los mensajes del asistente se guardan en el historial *con* sus tags. Así el LLM ve su propio formato y lo mantiene consistente entre turnos.
+
+◆  **Origen de los tags:** el parser solo procesa la salida del LLM. Si el usuario escribe algo como `<anger>`, llega al LLM como texto normal y nunca se interpreta como evento.
+
+◆  **Fallback opcional:** si el LLM no emite ningún tag en todo un turno, el Módulo A puede clasificar el texto generado como respaldo, con su interfaz push/flush original.
 
 # **// 5\. TOOL CALLING Y HERRAMIENTAS EXTERNAS**
 
@@ -470,7 +564,7 @@ Cuando el orquestador activa una herramienta, envía una señal al Avatar Contro
 
 ▸ **El avatar muestra una lista y va anotando los ítems.**Lista de tareas:
 
-▸ **El avatar muestra un carrito que se va llenando.**Lista de compras:paru \-S \--noconfirm onlyoffice-bin
+▸ **El avatar muestra un carrito que se va llenando.**Lista de compras:
 
 ▸ **El avatar muestra una animación de 'pensando' o buscando.**Búsqueda web:
 
@@ -496,11 +590,11 @@ Para fases iniciales, un modelo low-poly funciona como demo. Requisitos técnico
 
 El Avatar Controller recibe señales de múltiples módulos y resuelve conflictos de estado de forma coherente:
 
-▸ **Define la emoción general del avatar (expresión facial, postura).**Módulo A:
+▸ **Define la emoción del avatar (expresión facial, postura) a partir de los tags del LLM, con tiempo mínimo de permanencia por expresión.**Emotion Tag Parser:
 
 ▸ **Define el movimiento específico de la boca frame a frame.**Módulo B:
 
-▸ **Puede hacer que el avatar reaccione empáticamente a la emoción del usuario.**Módulo C:
+▸ **Emoción del usuario (texto y voz): el avatar puede reaccionar empáticamente mientras escucha, antes de que el LLM responda.**Módulos A y C:
 
 ▸ **Señala qué herramienta está activa para activar animaciones contextuales.**Orquestador:
 
@@ -508,11 +602,11 @@ El Avatar Controller recibe señales de múltiples módulos y resuelve conflicto
 
 En la fase de producto, los usuarios personalizan su asistente vía marketplace comunitario:
 
-▸ **Avatares creados por la comunidad o el equipo oficial.**Modelos 3D:
+▸ **Avatares creados por la comunidad o el equipo oficial. Cada avatar declara qué presets de expresión trae; las emociones de config/emotions.json cuyo preset falte se deshabilitan automáticamente para ese avatar (sección 4.5).**Modelos 3D:
 
 ▸ **Packs de TTS con distintas voces, tonos y acentos.**Voces:
 
-▸ **Configuraciones de system prompt que definen el carácter del asistente.**Personalidades:
+▸ **Configuraciones de system prompt que definen el carácter del asistente. La personalidad también determina qué emociones usa y con qué frecuencia, sin tocar el modelo del Módulo A.**Personalidades:
 
 **NOTE:** *Seguridad crítica: las personalidades (system prompts de comunidad) deben pasar por revisión o sandboxing antes de aplicarse. Un system prompt malicioso podría comprometer el comportamiento del asistente.*
 
@@ -559,7 +653,8 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 | LLM multimodal (CV) | LLaVA, Moondream, MiniCPM-V | Para módulos CV-A y CV-B |
 | Speech to Text | Whisper (local), Vosk | Whisper tiny/base para baja latencia |
 | Text to Speech | Coqui TTS, Piper, Kokoro | Piper muy liviano para edge |
-| Emoción texto (Módulo A) | BERT, DistilBERT fine-tune | GoEmotions como dataset base |
+| Emoción texto del usuario (Módulo A) | DistilBERT multilingüe fine-tune \+ ONNX INT8 | GoEmotions EN \+ ES (implementado) |
+| Emoción del asistente | Tags inline del LLM \+ parser determinista | Repertorio en config/emotions.json |
 | Emoción voz (Módulo C) | CNN \+ MFCCs, wav2vec2 | RAVDESS / CREMA-D como dataset |
 | Lip Sync (Módulo B) | Visemas deterministas, Wav2Lip | Determinista preferido por latencia |
 | Render 3D | Three.js, Unity, Godot | Three.js para prototipo web |
@@ -582,6 +677,16 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ Definir protocolo de comunicación entre módulos (sockets, pipes, API REST local) — decisión conjunta.
 
+▸ Repertorio final de emociones del asistente (config/emotions.json): ¿las 10 actuales o se agregan otras (p. ej. surprise, pride, playful, embarrassment)? Depende de los assets del avatar y del TTS elegido.
+
+▸ Mapear los parámetros tts de cada emoción al TTS elegido (Kokoro no tiene estilos emocionales nativos; evaluar velocidad/pitch o StyleTTS2).
+
+▸ Regla de fusión Módulo A (texto) \+ Módulo C (voz) para la emoción del usuario.
+
+▸ Validar la adherencia al formato de tags con el LLM local elegido (tasa de tags válidos, uso excesivo de cambios).
+
+▸ Ampliar el set manual del Módulo A con mensajes conversacionales cortos dirigidos al asistente y con transcripciones de STT (sin puntuación ni mayúsculas), manteniendo la disciplina dev/test\_final.
+
 ## **\> 9.2 Pendientes de producto**
 
 ▸ Esperar precio final de Razer AVA (H2 2026\) para ajustar estrategia de pricing.
@@ -596,10 +701,14 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ Enviar propuesta de proyecto a docentes y esperar aprobación.
 
-▸ Comenzar con el Módulo A: buscar dataset, definir modelo, entrenar clasificador base.
+▸ ~~Comenzar con el Módulo A: buscar dataset, definir modelo, entrenar clasificador base.~~ Hecho (DistilBERT multilingüe, F1-macro 0.544).
 
 ▸ Crear modelo 3D low poly simple en Blender para usar como demo del paper.
 
-▸ Documentar resultados del Módulo A en formato de paper científico.
+▸ ~~Documentar resultados del Módulo A en formato de paper científico.~~ Borrador listo (Modulo A/main.tex); reenfocar la motivación a emoción del usuario.
 
-\[ FIN DEL DOCUMENTO — v1.3 — Mayo 2026 \]
+▸ Implementar el Emotion Tag Parser y el generador del system prompt desde config/emotions.json.
+
+▸ Agregar detector.classify(text) al Módulo A y moverlo a src/.
+
+\[ FIN DEL DOCUMENTO — v1.4 — Septiembre 2026 \]

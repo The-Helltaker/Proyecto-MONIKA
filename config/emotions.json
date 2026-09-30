@@ -1,0 +1,79 @@
+{
+  "_comment": "Repertorio de emociones del asistente (README §4.5). Fuente única: de aquí salen la lista del system prompt, los alias del Emotion Tag Parser, el preset del avatar y el tono del TTS. Valores de avatar/tts son BORRADOR hasta elegir motor de render y TTS.",
+  "version": 1,
+  "default": "neutral",
+  "tag_format": "<{emotion}> o <{emotion}:{intensity}>, intensity en [0,1]",
+  "min_hold_ms": 1500,
+  "emotions": {
+    "neutral": {
+      "enabled": true,
+      "description": "Tono informativo o tranquilo, sin carga emocional marcada.",
+      "aliases": ["calm", "normal"],
+      "avatar": "neutral",
+      "tts": {"speed": 1.0, "pitch": 0.0}
+    },
+    "joy": {
+      "enabled": true,
+      "description": "Alegría, diversión o entusiasmo.",
+      "aliases": ["happy", "happiness", "excited", "amused"],
+      "avatar": "smile",
+      "tts": {"speed": 1.08, "pitch": 1.0}
+    },
+    "love": {
+      "enabled": true,
+      "description": "Cariño, ternura o gratitud hacia el usuario.",
+      "aliases": ["caring", "affection", "gratitude", "grateful"],
+      "avatar": "warm",
+      "tts": {"speed": 0.95, "pitch": 0.5}
+    },
+    "admiration": {
+      "enabled": true,
+      "description": "Aprobación o admiración por algo que hizo o dijo el usuario.",
+      "aliases": ["approval", "proud", "impressed"],
+      "avatar": "impressed",
+      "tts": {"speed": 1.0, "pitch": 0.5}
+    },
+    "optimism": {
+      "enabled": true,
+      "description": "Ánimo, esperanza o alivio; ver el lado bueno.",
+      "aliases": ["hope", "hopeful", "relief", "encouraging"],
+      "avatar": "hopeful",
+      "tts": {"speed": 1.02, "pitch": 0.5}
+    },
+    "curiosity": {
+      "enabled": true,
+      "description": "Interés, preguntas, sorpresa o darse cuenta de algo.",
+      "aliases": ["curious", "interested", "surprise", "surprised"],
+      "avatar": "curious",
+      "tts": {"speed": 1.0, "pitch": 1.0}
+    },
+    "sadness": {
+      "enabled": true,
+      "description": "Tristeza, pena, empatía ante algo malo o disculpa sincera.",
+      "aliases": ["sad", "sorrow", "sorry", "disappointed"],
+      "avatar": "sad",
+      "tts": {"speed": 0.9, "pitch": -1.0}
+    },
+    "anger": {
+      "enabled": true,
+      "description": "Enojo, molestia o desacuerdo firme.",
+      "aliases": ["angry", "annoyed", "irritated"],
+      "avatar": "angry",
+      "tts": {"speed": 1.05, "pitch": -0.5}
+    },
+    "disgust": {
+      "enabled": true,
+      "description": "Asco o rechazo fuerte hacia algo.",
+      "aliases": ["disgusted", "gross"],
+      "avatar": "disgust",
+      "tts": {"speed": 0.97, "pitch": -0.5}
+    },
+    "fear": {
+      "enabled": true,
+      "description": "Miedo, nervios o vergüenza.",
+      "aliases": ["scared", "nervous", "anxious", "embarrassed"],
+      "avatar": "worried",
+      "tts": {"speed": 1.08, "pitch": 0.5}
+    }
+  }
+}

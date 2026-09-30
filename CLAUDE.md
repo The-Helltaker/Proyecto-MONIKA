@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-**MONIKA** is a holographic avatar assistant that runs 100% locally. The repo currently contains **Módulo A** — real-time text emotion detection — the primary module for the class project. Future modules (B: lip sync, C: voice emotion) are designed but not yet implemented.
+**MONIKA** is a holographic avatar assistant that runs 100% locally. The repo currently contains **Módulo A**, text emotion detection and the primary module for the class project. Since 2026-09-30 it classifies the **user's** text; the assistant's own emotion comes from inline LLM tags (see below). Future modules (B: lip sync, C: voice emotion) are designed but not yet implemented.
 
 ## Running the demo
 
@@ -27,7 +27,29 @@ The three Jupyter notebooks in `Modulo A/` must be run in order:
 
 All seeds fixed at `SEED = 42`.
 
-## Architecture: Módulo A
+## Architecture decision (2026-09-30): Módulo A → user emotion
+
+`README.md` is the architecture source of truth (Markdown copy of
+`Documentacion/Arquitectura_Asistente_Holografico_v4.docx`, which is now stale; §4.1 and §4.5).
+
+- **Assistant emotion** now comes from **inline tags emitted by the LLM**
+  (`<joy> text… <neutral> text…`, optional `<joy:0.6>` intensity). A deterministic
+  **Emotion Tag Parser** (not yet implemented) strips the tags, sends clean text segments +
+  emotion to the TTS, and emits an `EmotionEvent` to the Avatar Controller on each change.
+  The repertoire lives in `config/emotions.json` (description for the system prompt,
+  aliases, avatar preset, TTS params). Adding an emotion needs no retraining, only
+  avatar/TTS assets.
+- **Módulo A** now classifies the **user's text** (typed or STT). Its output goes to the LLM
+  as context and to the Avatar Controller for empathic reactions. The planned interface is
+  `detector.classify(text) -> EmotionEvent` (≡ `push(text)` + `flush()`; not yet
+  implemented). push/flush stays for streaming STT or as a fallback when the LLM emits no
+  tags. The personality `logit_bias` system is no longer needed in the pipeline.
+- Common `EmotionEvent`: `{"emotion", "confidence", "timestamp_ms", "source"}` with
+  `source ∈ {assistant_tag, user_text, user_voice}`.
+
+The model, eval and paper numbers below are unchanged; only the module's place in the pipeline moved.
+
+## Módulo A implementation
 
 The module exposes a **streaming push/flush interface**:
 
@@ -37,11 +59,15 @@ detector.flush()            # signals end of LLM turn; forces inference
 detector.on_emotion(cb)     # register callback for EmotionEvent
 ```
 
-`EmotionEvent` carries `{"emotion": str, "confidence": float, "timestamp_ms": float}` and is broadcast to two consumers: the **Avatar Controller** (facial expression) and the **TTS Engine** (tone of voice before synthesis starts).
+`EmotionEvent` carries `{"emotion": str, "confidence": float, "timestamp_ms": float}` (the current code does not yet include `source`). It was originally broadcast to the Avatar Controller and TTS Engine; see the architecture decision above for its new consumers.
 
 Inference is triggered when the buffer reaches `min_tokens` (default 64 from demo, 128 from `detector_config.json`) near a sentence boundary, or `2 × min_tokens` regardless. A **probability EMA** (`ema_alpha = 0.40`) smooths successive predictions within a turn. A **`confidence_floor`** (0.65) suppresses low-confidence mid-turn emissions; `flush()` always emits regardless of confidence.
 
-**Personality system**: `set_personality(thresholds, logit_bias)` adjusts logits before softmax per-class without retraining. This handles distribution shift from Reddit-trained GoEmotions to assistant-generated text with eccentric personalities. `disgust` has a fixed threshold of 0.68 set in the Output Formatter (not in the model).
+The `EmotionDetector` class lives in `demo_emotion_detector.py` (there is no separate `emotion_detector.py` yet).
+
+**Personality system (legacy)**: `set_personality(thresholds, logit_bias)` adjusts logits before softmax per-class without retraining. It was built for the distribution shift of classifying assistant-generated text, a role that no longer exists. The demo's personality presets date from that period. Per-class thresholds are **not** applied in production: `detector_config.json` ships `thresholds: {}`. The old `disgust`=0.68 threshold belonged to the English-only baseline.
+
+**User-emotion injection**: Módulo A's emotion is injected into the LLM context only if `confidence ≥ confidence_floor` (0.65) and it is not `neutral` (README §4.1).
 
 ## Emotion class schema
 

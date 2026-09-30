@@ -9,11 +9,13 @@
 
 **MONIKA** es un asistente de voz con avatar holográfico que corre **100% local** en hardware modesto (sin GPU de alta gama para inferencia). Arquitectura modular estricta: cada componente tiene interfaces bien definidas y puede reemplazarse sin tocar los demás.
 
-**Módulo A** detecta la emoción predominante en el texto que genera un LLM (en streaming) y la distribuye a dos destinos:
-1. **Avatar Controller** — para que el modelo 3D reaccione visualmente
-2. **TTS Engine** — para adaptar el tono/estilo de voz antes de sintetizar
+**Módulo A** detecta la emoción predominante en el **texto del usuario** (escrito o transcrito por el STT) y la distribuye a dos destinos:
+1. **LLM**: como contexto del turno ("el usuario parece triste"), solo si `confidence ≥ 0.65` y no es `neutral`.
+2. **Avatar Controller**: para que el avatar reaccione empáticamente mientras escucha.
 
-El TTS espera el primer `EmotionEvent` antes de arrancar, por lo que la latencia del Módulo A debe ser imperceptible (objetivo: P95 < 80ms en CPU).
+> **Cambio de rol (2026-09-30).** Antes el Módulo A clasificaba el texto que *genera* el LLM y alimentaba al Avatar y al TTS. Ahora la emoción del asistente la emite el propio LLM con tags inline (`<joy> … <neutral> …`, repertorio en `config/emotions.json`), y el Módulo A pasó a clasificar al usuario. Detalle y razones: `README.md` §4.1 y §4.5. Las cifras de abajo siguen vigentes: el set manual ya está compuesto de relatos humanos en primera persona, el mismo tipo de texto que escribe un usuario.
+
+Objetivo de latencia: P95 < 80 ms en CPU (se cumple con amplio margen).
 
 ---
 
@@ -71,7 +73,7 @@ EmotionDetector(
     tokenizer_path   = 'onnx/tokenizer',
     group_names      = GROUP_NAMES,   # 10 clases
     thresholds       = {},            # vacío — el threshold de disgust era artefacto del dataset
-    logit_bias       = {},            # configurable por personalidad
+    logit_bias       = {},            # legado: personalidades del asistente (ya no aplica, ver §1)
     min_tokens       = 64,            # óptimo empírico (mejor balance latencia/calidad)
     confidence_floor = 0.65,
     ema_alpha        = 0.40,          # peso del chunk actual vs histórico acumulado
@@ -80,15 +82,17 @@ EmotionDetector(
 ```
 
 ### Interfaz pública
-- `push(chunk: str)` — recibe texto en streaming, no bloqueante
-- `flush()` — fuerza clasificación al fin de turno del LLM
+- `classify(text: str) -> EmotionEvent` — **planeada** (README §4.1): un mensaje completo del usuario; equivale a `push(text)` + `flush()`
+- `push(chunk: str)` — recibe texto en streaming, no bloqueante (útil para STT incremental o como fallback si el LLM no emite tags)
+- `flush()` — fuerza clasificación al fin del texto; siempre emite
 - `reset()` — limpia estado al inicio de turno
 - `on_emotion(callback)` — registra destino del EmotionEvent
-- `set_personality(thresholds, logit_bias)` — cambia config en runtime con validación
+- `set_personality(thresholds, logit_bias)` — legado (personalidades del asistente)
 
 ### Contrato de salida
 ```python
 EmotionEvent { emotion: str, confidence: float, timestamp_ms: float }
+# contrato común planeado (README §4.5): + source: "user_text" | "user_voice" | "assistant_tag"
 ```
 
 ---
@@ -184,9 +188,13 @@ Con `confidence_floor=0.0` (calidad pura), promedio sobre chunks 32/64/128:
 5. ✅ Notebook 03 robustecido: `RUN_NAME` explícito, `AutoTokenizer/AutoModel`, `source_run` en `detector_config.json`.
 
 **Pendiente — mejorar accuracy (H2/H3):**
-- ¿Subir `max_length`? (impacta latencia) — H2.
-- ¿Estrategia de ventana deslizante en vez de buffer creciente?
-- ¿El problema es de dominio y necesita más datos de texto largo / fine-tuning sobre texto generado por LLM? — H3.
+- ¿Subir `max_length`? (impacta latencia) — H2. Pierde prioridad: los mensajes de usuario suelen ser cortos.
+- ¿Estrategia de ventana deslizante en vez de buffer creciente? Pierde prioridad por la misma razón (`classify()` es de un solo mensaje).
+- H3 (dominio): ~~fine-tuning sobre texto generado por LLM~~ ya no aplica tras el cambio de rol. Ahora el dominio objetivo es el mensaje conversacional corto dirigido a un asistente y la transcripción de STT (sin puntuación). Conviene ampliar el set manual con esos casos antes de tocar el modelo.
+
+**Pendiente — nuevo rol:**
+- Implementar `classify(text)` y el campo `source` en `EmotionEvent`.
+- Extraer `EmotionDetector` de `demo_emotion_detector.py` a `src/` (regla de arquitectura).
 
 ---
 
@@ -223,8 +231,7 @@ data/
 └── collapse_schema.json         # mapa 28→10
 
 models/{run_name}/               # checkpoints HuggingFace
-emotion_detector.py              # clase para producción
-demo_emotion_detector.py         # demo interactiva con personalidades en vivo
+demo_emotion_detector.py         # clase EmotionDetector + demo interactiva (personalidades = legado)
 eval_active_model.py             # validación del modelo activo sobre eval_scenarios.json
 ```
 
