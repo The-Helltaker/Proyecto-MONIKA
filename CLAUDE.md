@@ -67,8 +67,18 @@ and, with `use_grammar`, constrains sampling with the GBNF from `monika.emotion.
 `MONIKA_LLM_MODEL_PATH`, `MONIKA_LLM_CONFIG`). Prompt: `build_system_prompt(persona, rep)`,
 `format_user_message(text, user_emotion)` (0.65 gate).
 Eval: `~/.venvs/MONIKA/bin/python evals/tag_adherence/run.py --model-path <x.gguf> [--runs 3] [--no-grammar]`.
-Disk: `/` is ~99% full; keep GGUF models on `/mnt/hdd`. Venv `~/.venvs/MONIKA` (Python 3.14) has the
-Módulo A deps; llama-cpp-python must be built with `CMAKE_ARGS="-DGGML_VULKAN=on"`.
+`warmup` (default on) runs a tiny generation at load: Vulkan compiles shaders on first use (~20 s),
+so without it the user's first message would pay that cost.
+
+**Environment** (`~/.venvs/MONIKA`, Python 3.14): Módulo A deps + `llama-cpp-python==0.3.36` built with
+Vulkan, no sudo. Recipe: Vulkan-Headers v1.4.357 and SPIRV-Headers vulkan-sdk-1.4.357.0 installed into
+`/mnt/hdd/build/prefix`, then
+`VULKAN_SDK=/mnt/hdd/build/prefix TMPDIR=<ext4 dir> pip install llama-cpp-python==0.3.36
+ --config-settings=build-dir=<ext4 dir> --config-settings=cmake.define.GGML_VULKAN=ON
+ --config-settings=cmake.define.SPIRV-Headers_DIR=/mnt/hdd/build/prefix/share/cmake/SPIRV-Headers`.
+Gotchas: `/mnt/hdd` is **exFAT** (no symlinks), so build dirs must be on `/` (ext4); store GGUF models on
+`/mnt/hdd/models` (`/` is ~98% full), but loading from that HDD is slow (~20 s). Plain `CMAKE_ARGS` did
+not reach the Vulkan subproject; use `--config-settings`. Do not use globbing in zsh (`rm tmp/*` errors when empty).
 
 ## Módulo A implementation
 

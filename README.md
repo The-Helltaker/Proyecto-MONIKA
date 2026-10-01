@@ -575,6 +575,10 @@ Se genera desde config/emotions.json y restringe el muestreo a `<emocion[:intens
 
 ◆  Los mensajes del asistente se guardan en el historial con sus tags (4.5).
 
+**— Warmup al cargar**
+
+El backend Vulkan compila sus shaders en el primer uso (\~20 s medidos en la RTX 4060 Ti). Por eso el motor hace una generación mínima al cargar (warmup, activado por defecto): el costo se paga al arrancar MONIKA y no en el primer mensaje del usuario. Por la misma razón, en el dispositivo final el modelo debe estar en almacenamiento SSD: cargarlo desde un disco mecánico tomó \~20 s.
+
 **— Bloques de razonamiento**
 
 Algunos modelos (p. ej. los de tipo "thinking") emiten `<think>…</think>` antes de responder. El motor elimina esos bloques del stream, aunque lleguen partidos entre tokens, para que no lleguen al parser ni al TTS. Con la gramática activa el modelo no puede emitirlos, lo que además evita su latencia.

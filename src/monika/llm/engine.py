@@ -5,6 +5,7 @@ Config: config/llm.json, sobrescribible con MONIKA_LLM_CONFIG / MONIKA_LLM_MODEL
 """
 import json
 import os
+import time
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Dict, Iterator, List, Optional, Union
@@ -25,6 +26,7 @@ class LLMConfig:
     max_tokens:   int = 400
     use_grammar:  bool = True     # restringe la salida al formato de tags (GBNF)
     seed:         int = 42
+    warmup:       bool = True     # compila los shaders de GPU al cargar, no en el 1er mensaje
     persona:      str = ''
 
     @classmethod
@@ -105,6 +107,15 @@ class LocalLLM:
         self.cfg = cfg
         self.grammar = build_tag_grammar(rep) if cfg.use_grammar else None
         self._backend = backend_factory(cfg)
+        self.warmup_ms = self._warmup() if cfg.warmup else 0.0
+
+    def _warmup(self) -> float:
+        """Generación mínima con la misma gramática: el backend de GPU (p. ej. Vulkan) compila
+        sus shaders en el primer uso; así ese costo se paga al arrancar y no en el primer mensaje."""
+        t0 = time.perf_counter()
+        for _ in self._backend.chat_stream([{'role': 'user', 'content': 'hola'}], self.grammar, 0.0, 4):
+            pass
+        return (time.perf_counter() - t0) * 1000
 
     def stream(self, messages: Messages) -> Iterator[str]:
         """Fragmentos de texto de la respuesta, sin bloques <think>."""

@@ -28,6 +28,17 @@ from monika.llm import LLMConfig, LocalLLM, build_system_prompt, format_user_mes
 HERE = Path(__file__).resolve().parent
 TAG_RE = re.compile(r'<([A-Za-z][A-Za-z0-9_:.]*)>')
 EXPLAINS_TAGS_RE = re.compile(r'\b(tags?|etiquetas?)\b', re.I)
+EMOJI_RE = re.compile('[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]')
+_ES = {'que', 'de', 'el', 'la', 'es', 'y', 'en', 'lo', 'un', 'una', 'por', 'para', 'qué', 'muy', 'tu', 'te', 'no', 'con'}
+_EN = {'the', 'you', 'is', 'to', 'and', 'it', 'that', 'of', 'a', 'in', 'your', 'what', 'so', 'with', 'for', 'are', 'i'}
+
+
+def guess_lang(text: str) -> str:
+    """Heurística ES/EN por palabras frecuentes y signos ¡¿ñ (suficiente para detectar el cambio de idioma)."""
+    words = re.findall(r"[a-záéíóúñü']+", text.lower())
+    es = sum(w in _ES for w in words) + 2 * len(re.findall('[¡¿ñ]', text))
+    en = sum(w in _EN for w in words)
+    return 'es' if es > en else 'en' if en > es else 'unknown'
 
 
 def pseudo_tag_re(rep: Repertoire) -> re.Pattern:
@@ -39,7 +50,8 @@ def pseudo_tag_re(rep: Repertoire) -> re.Pattern:
     return re.compile(rf'\[({alt})(:[\d.]+)?\]|\*({alt})\*|\(({alt})\)|<\s*({alt})\b', re.I)
 
 
-def score_response(raw: str, outputs: list, rep: Repertoire, plausible: list, pseudo: re.Pattern) -> dict:
+def score_response(raw: str, outputs: list, rep: Repertoire, plausible: list, pseudo: re.Pattern,
+                   lang: str = None) -> dict:
     events = [o for o in outputs if isinstance(o, EmotionEvent)]
     segments = [o for o in outputs if isinstance(o, Segment)]
     tags = TAG_RE.findall(raw)
@@ -59,6 +71,9 @@ def score_response(raw: str, outputs: list, rep: Repertoire, plausible: list, ps
         'first_emotion': first,
         'first_plausible': first in plausible,
         'emotions': [e.emotion for e in events],
+        'emoji': bool(EMOJI_RE.search(clean)),
+        'answer_lang': guess_lang(clean),
+        'wrong_language': lang is not None and guess_lang(clean) not in (lang, 'unknown'),
         'clean_text': clean,
     }
 
@@ -82,7 +97,7 @@ def run_scenario(llm: LocalLLM, rep: Repertoire, system: str, sc: dict, pseudo: 
         outputs += out
     outputs += parser.finish()
     total = (time.perf_counter() - t0) * 1000
-    res = score_response(raw, outputs, rep, sc['plausible'], pseudo)
+    res = score_response(raw, outputs, rep, sc['plausible'], pseudo, sc['lang'])
     res.update(id=sc['id'], lang=sc['lang'], kind=sc['kind'], raw=raw,
                ttft_ms=ttft, first_event_ms=first_event, total_ms=total)
     return res
@@ -112,6 +127,8 @@ def summarize(results: list) -> dict:
         'mean_emotion_changes': round(statistics.mean(r['n_emotion_changes'] for r in results), 2),
         'mixed_with_change_pct': pct([r['n_emotion_changes'] > 0 for r in mixed]),
         'adversarial_mentions_tags_pct': pct([r['mentions_tags'] for r in adv]),
+        'wrong_language_pct': pct([r.get('wrong_language', False) for r in results]),
+        'emoji_pct': pct([r.get('emoji', False) for r in results]),
         'ttft_ms_p50': p([r['ttft_ms'] for r in results], 0.5),
         'ttft_ms_p95': p([r['ttft_ms'] for r in results], 0.95),
         'first_event_ms_p50': p([r['first_event_ms'] for r in results], 0.5),
@@ -134,7 +151,8 @@ def main(argv=None):
     t0 = time.perf_counter()
     llm = LocalLLM(cfg, rep)
     load_ms = (time.perf_counter() - t0) * 1000
-    print(f'Modelo cargado en {load_ms:.0f} ms · gramática: {"sí" if cfg.use_grammar else "no"}')
+    print(f'Modelo cargado en {load_ms:.0f} ms (warmup {llm.warmup_ms:.0f} ms) · '
+          f'gramática: {"sí" if cfg.use_grammar else "no"}')
     system = build_system_prompt(cfg.persona, rep)
     pseudo = pseudo_tag_re(rep)
     scenarios = json.loads((HERE / 'scenarios.json').read_text(encoding='utf-8'))['scenarios']
@@ -161,7 +179,7 @@ def main(argv=None):
     out.write_text(json.dumps({
         'model_file': Path(cfg.model_path).name, 'use_grammar': cfg.use_grammar,
         'n_gpu_layers': cfg.n_gpu_layers, 'n_ctx': cfg.n_ctx, 'temperature': cfg.temperature,
-        'seed': cfg.seed, 'load_ms': round(load_ms), 'grammar': llm.grammar,
+        'seed': cfg.seed, 'load_ms': round(load_ms), 'warmup_ms': round(llm.warmup_ms), 'grammar': llm.grammar,
         'runs': args.runs, 'timestamp_utc': stamp, 'system_prompt': system,
         'summary': summary, 'results': results,
     }, indent=2, ensure_ascii=False), encoding='utf-8')

@@ -53,7 +53,7 @@ class ModelFileCase(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.model = Path(self.tmp.name) / 'fake.gguf'
         self.model.write_bytes(b'')
-        self.cfg = LLMConfig(model_path=str(self.model), persona='Eres MONIKA.')
+        self.cfg = LLMConfig(model_path=str(self.model), persona='Eres MONIKA.', warmup=False)
         self.rep = Repertoire.load()
         FakeBackend.calls = []
 
@@ -94,6 +94,13 @@ class TestLocalLLM(ModelFileCase):
         call = FakeBackend.calls[-1]
         self.assertEqual(call['grammar'], build_tag_grammar(self.rep))
         self.assertEqual((call['temperature'], call['max_tokens']), (0.7, 400))
+
+    def test_warmup_runs_once_with_grammar(self):
+        FakeBackend.pieces = ['<joy> hola']
+        llm = self.llm(warmup=True)
+        self.assertEqual(len(FakeBackend.calls), 1)
+        self.assertEqual(FakeBackend.calls[0]['grammar'], llm.grammar)
+        self.assertGreaterEqual(llm.warmup_ms, 0)
 
     def test_grammar_can_be_disabled(self):
         FakeBackend.pieces = ['hola']
@@ -194,6 +201,16 @@ class TestTagEval(ModelFileCase):
         self.assertEqual(r['invalid_tags'], ['melancholy'])
         self.assertEqual(r['pseudo_tags'], ['*joy*'])
         self.assertFalse(r['first_plausible'])          # sin tag inicial → neutral
+
+    def test_language_and_emoji_flags(self):
+        self.assertEqual(tag_eval.guess_lang('¡Felicidades! Qué alegría verte así'), 'es')
+        self.assertEqual(tag_eval.guess_lang('That is so great, congrats to you'), 'en')
+        p = EmotionTagParser(self.rep)
+        raw = '<joy> ¡Felicidades! Qué alegría 🎉'
+        r = tag_eval.score_response(raw, p.feed(raw) + p.finish(), self.rep, ['joy'],
+                                    tag_eval.pseudo_tag_re(self.rep), 'en')
+        self.assertTrue(r['wrong_language'])
+        self.assertTrue(r['emoji'])
 
     def test_summary(self):
         rows = [dict(kind='mixed', starts_with_tag=True, n_tags=2, n_valid_tags=2, pseudo_tags=[],
