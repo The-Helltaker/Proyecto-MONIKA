@@ -29,8 +29,9 @@ All seeds fixed at `SEED = 42`.
 
 ## Architecture decision (2026-09-30): Módulo A → user emotion
 
-`README.md` is the architecture source of truth (Markdown copy of
-`Documentacion/Arquitectura_Asistente_Holografico_v4.docx`, which is now stale; §4.1 and §4.5).
+`README.md` is the architecture source of truth (§4.1 and §4.5). `Documentacion/Arquitectura_Asistente_Holografico_v5.docx`
+is generated from it (the v4 .docx is historical). Handoff for other sessions/LLMs:
+`Documentacion/HANDOFF_ARQUITECTURA_2026-09-30.md`.
 
 - **Assistant emotion** now comes from **inline tags emitted by the LLM**
   (`<joy> text… <neutral> text…`, optional `<joy:0.6>` intensity). A deterministic

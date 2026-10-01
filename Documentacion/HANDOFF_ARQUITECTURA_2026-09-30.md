@@ -1,6 +1,6 @@
 # MONIKA — Handoff: cambio de arquitectura de emociones (2026-09-30)
 
-> Documento para poner al día a otra sesión o chat. Es autocontenido.
+> Documento para poner al día a otra sesión o chat. Es autocontenido. Última actualización: 2026-10-01.
 > La fuente de verdad detallada es `README.md` (§3.1, §4.1, §4.5, §9) y `CLAUDE.md`.
 
 ## 1. Contexto mínimo
@@ -89,6 +89,19 @@ Para `assistant_tag`, `confidence` es la intensidad del tag. Ya implementado (`s
 - Few-shot en el system prompt para LLMs pequeños.
 - Cada segmento se corta además por oración, para que el TTS arranque sin esperar al siguiente tag.
 
+**Uso del código implementado** (`src/monika/emotion/`, solo stdlib)
+```python
+from monika.emotion import Repertoire, EmotionTagParser, build_emotion_instructions
+rep = Repertoire.load()                    # config/emotions.json (o $MONIKA_EMOTIONS_CONFIG)
+system_prompt_block = build_emotion_instructions(rep)
+parser = EmotionTagParser(rep)
+parser.on_emotion(avatar.set_emotion)      # EmotionEvent(source="assistant_tag"), antes del texto
+parser.on_segment(tts.speak)               # Segment(text, emotion, intensity), por tag y por oración
+for token in llm_stream: parser.feed(token)
+parser.finish()                            # fin del turno: vacía y reinicia
+```
+Tests: `python -m unittest discover -s tests` (desde la raíz; requiere `src/` en el path, ya lo agregan los tests).
+
 ## 5. Estado del Módulo A (cifras vigentes, sin cambios)
 
 - Modelo activo: `distilbert-base-multilingual-cased`, run `..._20260612_003247`, ONNX INT8 en
@@ -98,7 +111,7 @@ Para `assistant_tag`, `confidence` es la intensidad del tag. Ya implementado (`s
   usuario): test_final **60.0%**, pooled **66.7%**.
 - INT8 ≈ FP32 (0 pp en test_final), ~3–4× más rápido. Latencia e2e p95 **3.1 ms**.
 - `thresholds = {}` en producción. El viejo `disgust=0.68` era del baseline inglés y **no se aplica**.
-- La clase `EmotionDetector` vive en `Modulo A/demo_emotion_detector.py` (no existe `src/` aún).
+- La clase `EmotionDetector` vive en `Modulo A/demo_emotion_detector.py` (todavía no se movió a `src/`).
 
 ## 6. Qué ya se actualizó (commits en `master`)
 
@@ -107,16 +120,17 @@ Para `assistant_tag`, `confidence` es la intensidad del tag. Ya implementado (`s
 - `1fcbf86`: paper `Modulo A/main.tex` reenfocado a la emoción del usuario. El título ahora es
   "Real-Time Emotion Detection from User Text for Empathetic Avatar Control…". Las cifras no cambian.
 - `fdf9865`: diagramas v6 y `module_a_user_emotion.svg`, más este handoff.
-- Presentación `Documentacion/MONIKA_presentacion_v2.pptx` actualizada.
+- `78e3029`: presentación `Documentacion/MONIKA_presentacion_v2.pptx`.
+- `78b39c3`: Emotion Tag Parser en `src/monika/emotion/` + `classify()` en el detector (19 tests).
+- Último commit: `Documentacion/Arquitectura_Asistente_Holografico_v5.docx` (generado desde el README), notas de
+  cambio de rol en el Notebook 03 y en el demo.
 
 ## 7. Pendiente
 
-**Documentación**
-- `Documentacion/Arquitectura_Asistente_Holografico_v4.docx`: desactualizado; regenerarlo desde el README.
-- `Documentacion/MONIKA_presentacion.pptx`: preentrega original, histórica (cifras viejas). La vigente es
-  `MONIKA_presentacion_v2.pptx` (arquitectura v1.4 y cifras actuales).
-- `Modulo A/03_onnx_export_and_inference.ipynb`: su markdown habla del TTS y de las personalidades del rol
-  viejo.
+**Documentación**: al día. Vigentes: `README.md` (v1.4), `Arquitectura_Asistente_Holografico_v5.docx`,
+diagramas v6 y `module_a_user_emotion.svg`, `MONIKA_presentacion_v2.pptx`, `Modulo A/main.tex`. Solo históricos:
+el `.docx` v4, los SVG v5 y `module_a_updated_dual_output.svg`, `MONIKA_presentacion.pptx` y los `old_*` del paper.
+El código del Notebook 03 sigue escrito para el rol viejo; tiene una nota al inicio que lo aclara.
 
 **Código**
 1. ~~Emotion Tag Parser y generador del system prompt~~ **hecho** (2026-10-01): `src/monika/emotion/`
@@ -124,7 +138,9 @@ Para `assistant_tag`, `confidence` es la intensidad del tag. Ya implementado (`s
    (`python -m unittest discover -s tests`).
 2. ~~`classify(text)` + `source`~~ **hecho** en `demo_emotion_detector.py`; falta moverlo a `src/` y unificar
    su `EmotionEvent` con `src/monika/emotion/events.py`.
-3. El demo (`demo_emotion_detector.py`) sigue mostrando personalidades del asistente (legado).
+3. El demo (`demo_emotion_detector.py`) sigue mostrando personalidades del asistente (legado, anotado).
+4. Entorno: `~/.venvs/MONIKA` (citado en CLAUDE.md) no existe; hay que recrearlo con
+   `onnxruntime transformers numpy pandas matplotlib` para correr el demo o la evaluación con el modelo real.
 
 **Decisiones abiertas**
 - Repertorio final: ¿agregar `surprise`, `pride`, `playful`, `embarrassment`…? Depende de los assets del

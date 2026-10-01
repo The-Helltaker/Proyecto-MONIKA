@@ -11,6 +11,10 @@ Prerequisitos:
     - Carpeta onnx/ con emotion_detector_int8.onnx y tokenizer/
     - Carpeta data/ con collapse_schema.json
     - pip install onnxruntime transformers numpy
+
+Rol actual (2026-09-30): clasifica el texto del USUARIO — usar classify(text).
+Las "personalidades" del demo (set_personality) son legado del rol anterior,
+cuando se clasificaba el texto generado por el LLM. Ver README.md §4.1.
 """
 
 import json
