@@ -144,7 +144,7 @@ El sistema se compone de capas bien definidas que procesan la entrada del usuari
 
 **NOTE:** *Diagrama de arquitectura: insertar imagen exportada del diagrama SVG aquí. (Ver diagrama en el chat de diseño)*
 
-**NOTE:** *Los diagramas de Documentacion/ (arquitectura\_sistema\_asistente\_avatar\_v5.svg, module\_a\_updated\_dual\_output.svg) y el .docx son anteriores a la decisión del 2026-09-30: todavía muestran al Módulo A clasificando la salida del LLM. Este README es la versión vigente.*
+**NOTE:** *Diagramas vigentes (2026-09-30): Documentacion/arquitectura\_sistema\_asistente\_avatar\_v6.svg (sistema completo) y Documentacion/module\_a\_user\_emotion.svg (Módulo A). Los diagramas v5 y module\_a\_updated\_dual\_output.svg, y el .docx, son anteriores al cambio de rol del Módulo A y se conservan solo como histórico.*
 
 ## **\> 3.1 Descripción del flujo principal**
 

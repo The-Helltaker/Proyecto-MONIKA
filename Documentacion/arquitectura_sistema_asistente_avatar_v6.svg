@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1040" viewBox="0 0 900 1040" role="img">
+<title>Arquitectura del sistema de asistente con avatar v6</title>
+<desc>Emoción del asistente vía tags inline del LLM (Emotion Tag Parser + config/emotions.json); Módulo A clasifica la emoción del usuario.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#8A887F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<rect width="900" height="1040" fill="#FFFFFF"/>
+<text x="40" y="36" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="600" fill="#2C2C2A" text-anchor="start">Arquitectura del sistema — asistente con avatar holográfico (v6)</text>
+<text x="40" y="58" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="400" fill="#5F5E5A" text-anchor="start">Emoción del asistente = tags inline del LLM · Módulo A = emoción del usuario · decisión 2026-09-30</text>
+<rect x="330.0" y="85.0" width="240" height="50" rx="8" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="1.5"/>
+<text x="450" y="107.05" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#444441" text-anchor="middle">Usuario</text>
+<text x="450" y="124.4" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#444441" text-anchor="middle">habla o escribe</text>
+<rect x="350.0" y="175.0" width="200" height="50" rx="8" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="1.5"/>
+<text x="450" y="196.75" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#444441" text-anchor="middle">Speech to Text</text>
+<text x="450" y="213.45" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#444441" text-anchor="middle">voz → texto (Whisper)</text>
+<rect x="340.0" y="272.0" width="220" height="36" rx="18" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="1.5"/>
+<text x="450" y="293.59999999999997" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" fill="#444441" text-anchor="middle">texto del usuario</text>
+<path d="M450 135 L450 175" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="458" y="160" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="start">voz</text>
+<path d="M450 225 L450 272" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M570 110 L620 110 L620 290 L560 290" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="628" y="195" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="start">texto</text>
+<text x="628" y="209" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="start">escrito</text>
+<rect x="40.0" y="172.0" width="220" height="56" rx="8" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="1.5"/>
+<text x="150" y="190.25" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#085041" text-anchor="middle">Módulo C</text>
+<text x="150" y="206.95" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#085041" text-anchor="middle">emoción en la voz</text>
+<text x="150" y="221.6" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Consolas, monospace" font-size="10" font-weight="400" fill="#085041" text-anchor="middle">source: user_voice</text>
+<path d="M330 110 L150 110 L150 172" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="240" y="102" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="middle">audio</text>
+<rect x="40.0" y="262.0" width="220" height="56" rx="8" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="1.5"/>
+<text x="150" y="280.25" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#085041" text-anchor="middle">Módulo A</text>
+<text x="150" y="296.95" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#085041" text-anchor="middle">emoción en el texto</text>
+<text x="150" y="311.59999999999997" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#085041" text-anchor="middle">DistilBERT multilingüe · INT8</text>
+<rect x="186.2" y="253.0" width="67.80000000000001" height="17" rx="8.5" fill="#5DCAA5"/>
+<text x="220.1" y="265.5" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">NUEVO ROL</text>
+<path d="M340 290 L260 290" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="40.0" y="365.0" width="220" height="50" rx="8" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="150" y="387.09999999999997" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" fill="#085041" text-anchor="middle">Fusión A + C</text>
+<text x="150" y="402.4" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#085041" text-anchor="middle">gate: conf ≥ 0.65 · ≠ neutral</text>
+<rect x="186.2" y="356.0" width="67.80000000000001" height="17" rx="8.5" fill="#5DCAA5"/>
+<text x="220.1" y="368.5" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">PENDIENTE</text>
+<path d="M40 200 L25 200 L25 390 L40 390" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M150 318 L150 365" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="320.0" y="438.0" width="260" height="64" rx="8" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="1.5"/>
+<text x="450" y="459.90000000000003" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#3C3489" text-anchor="middle">LLM local (GGUF)</text>
+<text x="450" y="477.25000000000006" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#3C3489" text-anchor="middle">responde con tags de emoción</text>
+<text x="450" y="492.65000000000003" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#3C3489" text-anchor="middle">inline por segmento</text>
+<path d="M450 308 L450 438" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="458" y="380" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="start">texto</text>
+<path d="M260 395 L290 395 L290 470 L320 470" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="282" y="425" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="end">emoción</text>
+<text x="282" y="439" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="end">usuario</text>
+<text x="282" y="453" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="end">(contexto)</text>
+<rect x="680" y="140" width="200" height="170" rx="10" fill="none" stroke="#97C459" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="780" y="160" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="600" fill="#27500A" text-anchor="middle">Computer Vision — opcional</text>
+<rect x="695.0" y="183.0" width="170" height="44" rx="8" fill="#EAF3DE" stroke="#97C459" stroke-width="1.5"/>
+<text x="780" y="202.1" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" fill="#27500A" text-anchor="middle">Módulo CV-A</text>
+<text x="780" y="217.4" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#27500A" text-anchor="middle">cámara del entorno</text>
+<rect x="695.0" y="243.0" width="170" height="44" rx="8" fill="#EAF3DE" stroke="#97C459" stroke-width="1.5"/>
+<text x="780" y="262.09999999999997" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" fill="#27500A" text-anchor="middle">Módulo CV-B</text>
+<text x="780" y="277.4" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#27500A" text-anchor="middle">visión de pantalla (LAN)</text>
+<path d="M680 300 L660 300 L660 330 L560 330 L560 438" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="668" y="348" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="start">contexto visual</text>
+<rect x="690.0" y="358.0" width="180" height="44" rx="8" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="1.5"/>
+<text x="780" y="377.09999999999997" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600" fill="#3C3489" text-anchor="middle">Herramientas</text>
+<text x="780" y="392.4" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#3C3489" text-anchor="middle">web, correo, recordatorios…</text>
+<rect x="690.0" y="442.0" width="180" height="56" rx="8" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="1.5"/>
+<text x="780" y="466.75" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#3C3489" text-anchor="middle">Orquestador</text>
+<text x="780" y="483.45" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#3C3489" text-anchor="middle">tool calling</text>
+<path d="M580 470 L690 470" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="635" y="462" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="middle">tool call</text>
+<text x="635" y="486" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="middle">resultado</text>
+<path d="M780 442 L780 402" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<path d="M450 502 L450 600" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="440" y="548" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="end">stream:</text>
+<text x="440" y="562" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Consolas, monospace" font-size="10" font-weight="400" fill="#633806" text-anchor="end">&lt;joy&gt; ¡Claro! &lt;curiosity:0.6&gt; ¿Para qué…?</text>
+<rect x="320.0" y="600.0" width="260" height="60" rx="8" fill="#FAEEDA" stroke="#EF9F27" stroke-width="1.5"/>
+<text x="450" y="627.05" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#633806" text-anchor="middle">Emotion Tag Parser</text>
+<text x="450" y="644.4" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#633806" text-anchor="middle">determinista · separa tags del texto</text>
+<rect x="531.0" y="591.0" width="43.0" height="17" rx="8.5" fill="#EF9F27"/>
+<text x="552.5" y="603.5" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">NUEVO</text>
+<rect x="685.0" y="600.0" width="190" height="60" rx="8" fill="#FAEEDA" stroke="#EF9F27" stroke-width="1.5"/>
+<text x="780" y="626.4499999999999" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Consolas, monospace" font-size="12" font-weight="600" fill="#633806" text-anchor="middle">config/emotions.json</text>
+<text x="780" y="642.4999999999999" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#633806" text-anchor="middle">repertorio de emociones</text>
+<rect x="826.0" y="591.0" width="43.0" height="17" rx="8.5" fill="#EF9F27"/>
+<text x="847.5" y="603.5" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">NUEVO</text>
+<path d="M685 630 L580 630" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="632" y="622" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="middle">repertorio</text>
+<text x="632" y="646" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="middle">alias</text>
+<path d="M780 600 L780 562 L540 562 L540 502" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="660" y="555" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="middle">lista en el system prompt</text>
+<rect x="540.0" y="758.0" width="220" height="64" rx="8" fill="#FAECE7" stroke="#F0997B" stroke-width="1.5"/>
+<text x="650" y="780.25" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#712B13" text-anchor="middle">Text to Speech</text>
+<text x="650" y="796.95" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#712B13" text-anchor="middle">tono por segmento</text>
+<text x="650" y="811.6" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#712B13" text-anchor="middle">Kokoro / StyleTTS2</text>
+<rect x="540.0" y="872.0" width="220" height="56" rx="8" fill="#FAECE7" stroke="#F0997B" stroke-width="1.5"/>
+<text x="650" y="896.75" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#712B13" text-anchor="middle">Módulo B</text>
+<text x="650" y="913.45" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#712B13" text-anchor="middle">lip sync · visemas</text>
+<rect x="180.0" y="758.0" width="240" height="64" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="1.5"/>
+<text x="300" y="780.55" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="600" fill="#0C447C" text-anchor="middle">Avatar Controller</text>
+<text x="300" y="797.9" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#0C447C" text-anchor="middle">expresión · empatía · estados</text>
+<text x="300" y="812.55" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#0C447C" text-anchor="middle">permanencia mín. 1.5 s</text>
+<rect x="210.0" y="872.0" width="180" height="56" rx="8" fill="#E6F1FB" stroke="#85B7EB" stroke-width="1.5"/>
+<text x="300" y="896.75" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="600" fill="#0C447C" text-anchor="middle">Render 3D</text>
+<text x="300" y="913.45" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#0C447C" text-anchor="middle">modelo holográfico</text>
+<path d="M560 660 L560 758" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="568" y="700" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="start">segmentos de texto</text>
+<text x="568" y="713" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="start">+ emoción</text>
+<path d="M360 660 L360 758" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="352" y="690" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="end">EmotionEvent</text>
+<text x="352" y="703" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Consolas, monospace" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="end">assistant_tag</text>
+<path d="M870 470 L892 470 L892 735 L400 735 L400 758" fill="none" stroke="#FFFFFF" stroke-width="7"/>
+<path d="M870 470 L892 470 L892 735 L400 735 L400 758" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+<text x="884" y="727" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="end">estado de tool activa</text>
+<path d="M150 415 L150 790 L180 790" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="158" y="585" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="start">EmotionEvent</text>
+<text x="158" y="598" font-family="'JetBrains Mono', 'DejaVu Sans Mono', Consolas, monospace" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="start">user_text / user_voice</text>
+<text x="158" y="611" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="start">→ reacción empática</text>
+<path d="M650 822 L650 872" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="658" y="851" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="start">audio</text>
+<path d="M540 900 L410 900 L410 822" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="475" y="892" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="middle">visemas</text>
+<path d="M300 822 L300 872" fill="none" stroke="#8A887F" stroke-width="1.5" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="40" y="980" width="14" height="14" rx="3" fill="#F1EFE8" stroke="#B4B2A9" stroke-width="1.5"/>
+<text x="60" y="991" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="start">Entrada</text>
+<rect x="124.69999999999999" y="980" width="14" height="14" rx="3" fill="#E1F5EE" stroke="#5DCAA5" stroke-width="1.5"/>
+<text x="144.7" y="991" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="start">Emoción del usuario (ML)</text>
+<rect x="313.09999999999997" y="980" width="14" height="14" rx="3" fill="#EEEDFE" stroke="#AFA9EC" stroke-width="1.5"/>
+<text x="333.09999999999997" y="991" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="start">LLM / orquestación</text>
+<rect x="464.9" y="980" width="14" height="14" rx="3" fill="#FAEEDA" stroke="#EF9F27" stroke-width="1.5"/>
+<text x="484.9" y="991" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="start">Nuevo (sin ML)</text>
+<rect x="592.3" y="980" width="14" height="14" rx="3" fill="#FAECE7" stroke="#F0997B" stroke-width="1.5"/>
+<text x="612.3" y="991" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="start">Voz / audio</text>
+<rect x="701.4" y="980" width="14" height="14" rx="3" fill="#E6F1FB" stroke="#85B7EB" stroke-width="1.5"/>
+<text x="721.4" y="991" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="start">Avatar</text>
+<rect x="780.0" y="980" width="14" height="14" rx="3" fill="#EAF3DE" stroke="#97C459" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="800.0" y="991" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="400" fill="#5F5E5A" text-anchor="start">Opcional</text>
+<text x="40" y="1022" font-family="-apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="400" fill="#5F5E5A" text-anchor="start" font-style="italic">EmotionEvent común: {emotion, confidence, timestamp_ms, source} · los tags nunca llegan al TTS · personalidad = system prompt del LLM</text>
+</svg>

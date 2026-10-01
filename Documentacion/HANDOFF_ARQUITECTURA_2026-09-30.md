@@ -1,0 +1,138 @@
+# MONIKA — Handoff: cambio de arquitectura de emociones (2026-09-30)
+
+> Documento para poner al día a otra sesión o chat. Es autocontenido.
+> La fuente de verdad detallada es `README.md` (§3.1, §4.1, §4.5, §9) y `CLAUDE.md`.
+
+## 1. Contexto mínimo
+
+**MONIKA** es un asistente de voz con avatar holográfico, 100% local (LLM GGUF, STT Whisper, TTS
+Kokoro/StyleTTS2, avatar 3D). Es un proyecto de clase (Universidad Galileo). Los módulos de IA son:
+
+- **Módulo A**: emoción en texto (implementado).
+- **Módulo B**: lip sync (diseñado).
+- **Módulo C**: emoción en la voz (diseñado).
+- **CV-A / CV-B**: visión opcional.
+
+El Módulo A ya está **entrenado, cuantizado, evaluado y documentado en un paper**.
+
+## 2. La decisión
+
+| | Antes | Ahora |
+|---|---|---|
+| Emoción del **asistente** | El Módulo A clasificaba el texto que genera el LLM y mandaba un `EmotionEvent` al Avatar y al TTS | El **LLM la declara** con **tags inline** en su respuesta |
+| **Módulo A** | Clasificador de la salida del LLM (streaming push/flush) | Clasificador de la emoción del **usuario** (texto escrito o transcripción del STT) |
+| Personalidad del asistente | `set_personality()` con logit_bias para corregir el distribution shift | Vive en el **system prompt** del LLM; `set_personality()` queda como legado |
+
+**Por qué:**
+1. El LLM ya sabe qué emoción quiere expresar. El tag sale en el primer token del segmento, mientras que
+   el clasificador necesitaba ~128 tokens y acierta ~60–67%.
+2. La emoción puede cambiar **dentro de un mismo mensaje** (`<joy> … <neutral> …`).
+3. El repertorio se **amplía sin reentrenar**, igual que se agrega una tool a la lista.
+4. La emoción del usuario el LLM **no la da gratis**, y GoEmotions (texto humano de Reddit) se parece más
+   a lo que escribe un usuario que a lo que genera un asistente. Así no se desperdicia el Módulo A.
+
+## 3. Nuevo flujo
+
+```
+Usuario ─ voz ─► STT ─► texto del usuario ◄─ texto escrito
+   │                        ├─► Módulo A (emoción texto) ─┐
+   └─ audio ─► Módulo C (emoción voz) ───────────────────►├─ Fusión A+C (pendiente)
+                                                          │   gate: conf ≥ 0.65 y ≠ neutral
+                            ▼                             ▼
+                          LLM  ◄── texto + "el usuario parece X"     ◄─► Orquestador ◄─► Tools
+                            │ stream: "<joy> ¡Claro! <curiosity:0.6> ¿Para qué…?"
+                            ▼
+                  Emotion Tag Parser  ◄── config/emotions.json
+                   ├─ segmentos de texto limpio + emoción ─► TTS ─► audio ─► Módulo B (visemas)
+                   └─ EmotionEvent(assistant_tag) ─────────► Avatar Controller ─► Render 3D
+Módulos A/C ─ EmotionEvent(user_text/user_voice) ─► Avatar Controller (reacción empática)
+Orquestador ─ estado de tool activa ─► Avatar Controller
+```
+
+Diagramas: `Documentacion/arquitectura_sistema_asistente_avatar_v6.svg` y
+`Documentacion/module_a_user_emotion.svg`. Los v5 y `module_a_updated_dual_output.svg` son históricos.
+
+## 4. Contratos
+
+**Tag del LLM**
+- `<emocion>` o `<emocion:0.0–1.0>` (intensidad; por defecto 1.0) al inicio de cada segmento.
+- Aplica hasta el siguiente tag o hasta el fin del turno. Si la respuesta empieza sin tag → `neutral`.
+- Los tags **nunca** llegan al TTS ni a los subtítulos (el parser los quita).
+- Las tool calls no llevan tags.
+- Los mensajes del asistente se guardan en el historial **con** sus tags.
+- Si el usuario escribe `<anger>`, es texto normal: el parser solo procesa la salida del LLM.
+
+**`config/emotions.json`** (fuente única del repertorio; borrador con las 10 clases actuales)
+- Por emoción: `enabled`, `description` (va al system prompt), `aliases` (los normaliza el parser),
+  `avatar` (preset de expresión) y `tts` (`speed`, `pitch`).
+- Globales: `default: "neutral"` y `min_hold_ms: 1500` (anti-parpadeo en el Avatar).
+- Regla: una emoción solo se habilita si existe su expresión en el avatar y su estilo en el TTS. Agregar
+  emociones no requiere reentrenar.
+
+**`EmotionEvent` común**
+```json
+{"emotion": "str", "confidence": 0.0, "timestamp_ms": 0.0,
+ "source": "assistant_tag | user_text | user_voice"}
+```
+Para `assistant_tag`, `confidence` es la intensidad del tag. El código actual **todavía no** emite `source`.
+
+**Módulo A**
+- `detector.classify(text) -> EmotionEvent`: **planeada**, equivale a `push(text)` + `flush()`.
+- `push(chunk)` / `flush()`: existentes. Se conservan para STT incremental y como **fallback** (clasificar
+  el texto del LLM si este no emite ningún tag en el turno).
+- Inyección al LLM solo si `confidence ≥ 0.65` y la emoción no es `neutral`. El LLM la trata como pista.
+
+**Robustez del Tag Parser**
+- Tags partidos entre tokens (`<jo` + `y>`): buffer desde `<` con largo máximo.
+- Tags inválidos: se resuelven por alias; si no hay coincidencia → `neutral` + log.
+- Opcional: gramática GBNF en llama.cpp para restringir los tags al repertorio.
+- Few-shot en el system prompt para LLMs pequeños.
+- Cada segmento se corta además por oración, para que el TTS arranque sin esperar al siguiente tag.
+
+## 5. Estado del Módulo A (cifras vigentes, sin cambios)
+
+- Modelo activo: `distilbert-base-multilingual-cased`, run `..._20260612_003247`, ONNX INT8 en
+  `Modulo A/onnx/`. 10 clases, EN+ES (GoEmotions + traducción `mrm8488/go_emotions-es-mt`).
+- Test F1-macro **0.544** (n=10,824).
+- Set manual de 60 escenarios (relatos humanos en primera persona, es decir, el mismo registro que un
+  usuario): test_final **60.0%**, pooled **66.7%**.
+- INT8 ≈ FP32 (0 pp en test_final), ~3–4× más rápido. Latencia e2e p95 **3.1 ms**.
+- `thresholds = {}` en producción. El viejo `disgust=0.68` era del baseline inglés y **no se aplica**.
+- La clase `EmotionDetector` vive en `Modulo A/demo_emotion_detector.py` (no existe `src/` aún).
+
+## 6. Qué ya se actualizó (commits en `master`)
+
+- `c660078`: arquitectura v1.4 en `README.md`, más `CLAUDE.md`, `Modulo A/context.md` y
+  `config/emotions.json`.
+- `1fcbf86`: paper `Modulo A/main.tex` reenfocado a la emoción del usuario. El título ahora es
+  "Real-Time Emotion Detection from User Text for Empathetic Avatar Control…". Las cifras no cambian.
+- Diagramas v6 y `module_a_user_emotion.svg`, más este handoff.
+
+## 7. Pendiente
+
+**Documentación**
+- `Documentacion/Arquitectura_Asistente_Holografico_v4.docx`: desactualizado; regenerarlo desde el README.
+- `Documentacion/MONIKA_presentacion.pptx`: en actualización (cifras viejas: XLM-RoBERTa, 76 ms, F1 0.53).
+- `Modulo A/03_onnx_export_and_inference.ipynb`: su markdown habla del TTS y de las personalidades del rol
+  viejo.
+
+**Código**
+1. Implementar el **Emotion Tag Parser** y el generador del system prompt desde `config/emotions.json`.
+2. Agregar `classify(text)` y el campo `source` al `EmotionDetector`, y moverlo a `src/`.
+3. El demo (`demo_emotion_detector.py`) sigue mostrando personalidades del asistente (legado).
+
+**Decisiones abiertas**
+- Repertorio final: ¿agregar `surprise`, `pride`, `playful`, `embarrassment`…? Depende de los assets del
+  avatar y del TTS.
+- Mapear los parámetros `tts` al TTS elegido. Kokoro no tiene estilos emocionales nativos.
+- Regla de fusión entre A (texto) y C (voz).
+- Elegir el LLM local y medir cuánto respeta el formato de tags.
+- Ampliar el set manual con mensajes cortos dirigidos al asistente y con transcripciones de STT.
+
+## 8. Reglas del proyecto que aplican
+
+- Ningún cambio de interfaz sin documentarlo primero en `README.md`, con fecha y razón.
+- No se hardcodean rutas ni credenciales; todo va en config o en variables de entorno.
+- El sistema base (sin CV) debe funcionar siempre.
+- Latencia de evaluación no determinista: no volver a correr `eval_active_model.py` completo si no hace
+  falta, porque sobrescribe las latencias citadas en el paper (usar `--render-only`).
