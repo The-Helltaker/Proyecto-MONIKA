@@ -138,8 +138,14 @@ El código del Notebook 03 sigue escrito para el rol viejo; tiene una nota al in
    (`python -m unittest discover -s tests`).
 2. ~~`classify(text)` + `source`~~ **hecho** en `demo_emotion_detector.py`; falta moverlo a `src/` y unificar
    su `EmotionEvent` con `src/monika/emotion/events.py`.
-3. El demo (`demo_emotion_detector.py`) sigue mostrando personalidades del asistente (legado, anotado).
-4. Entorno: `~/.venvs/MONIKA` (citado en CLAUDE.md) no existe; hay que recrearlo con
+3. **LLM local** (en curso, 2026-10-01): adaptador OpenAI-compatible en `src/monika/llm/` (`ChatClient`, filtro
+   `<think>`, `build_system_prompt`, `format_user_message` con el gate 0.65) y banco de evaluación
+   `evals/tag_adherence/` (22 escenarios EN/ES; mide tag inicial, tags válidos, pseudo-tags, cambios de
+   emoción, plausibilidad y latencia). 32 tests en total. Falta instalar ollama, elegir modelos candidatos,
+   correr `python evals/tag_adherence/run.py --model <m> --runs 3` y fijar `model` en `config/llm.json`.
+   Ojo: `/` está al 99%; los modelos van en `/mnt/hdd` (variable `OLLAMA_MODELS`).
+4. El demo (`demo_emotion_detector.py`) sigue mostrando personalidades del asistente (legado, anotado).
+5. Entorno: `~/.venvs/MONIKA` (citado en CLAUDE.md) no existe; hay que recrearlo con
    `onnxruntime transformers numpy pandas matplotlib` para correr el demo o la evaluación con el modelo real.
 
 **Decisiones abiertas**
@@ -147,7 +153,7 @@ El código del Notebook 03 sigue escrito para el rol viejo; tiene una nota al in
   avatar y del TTS.
 - Mapear los parámetros `tts` al TTS elegido. Kokoro no tiene estilos emocionales nativos.
 - Regla de fusión entre A (texto) y C (voz).
-- Elegir el LLM local y medir cuánto respeta el formato de tags.
+- Elegir el LLM local con los resultados de `evals/tag_adherence/`.
 - Ampliar el set manual con mensajes cortos dirigidos al asistente y con transcripciones de STT.
 
 ## 8. Reglas del proyecto que aplican

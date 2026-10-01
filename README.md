@@ -751,4 +751,6 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ ~~Agregar detector.classify(text) al Módulo A~~ (hecho); falta moverlo a src/ y unificar su EmotionEvent con src/monika/emotion/events.py.
 
+▸ Adaptador LLM (src/monika/llm/) y banco de evaluación de tags (evals/tag\_adherence/) implementados (2026-10-01). Falta: instalar el runtime (ollama), descargar 2–3 modelos candidatos, correr la evaluación y elegir el modelo base.
+
 \[ FIN DEL DOCUMENTO — v1.4 — Septiembre 2026 \]
