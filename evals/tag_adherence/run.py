@@ -78,11 +78,13 @@ def score_response(raw: str, outputs: list, rep: Repertoire, plausible: list, ps
     }
 
 
-def run_scenario(llm: LocalLLM, rep: Repertoire, system: str, sc: dict, pseudo: re.Pattern) -> dict:
+def run_scenario(llm: LocalLLM, rep: Repertoire, system: str, sc: dict, pseudo: re.Pattern,
+                 no_lang_hint: bool = False) -> dict:
     hint = sc.get('user_emotion')
     event = EmotionEvent(hint['emotion'], hint['confidence'], 'user_text') if hint else None
     messages = [{'role': 'system', 'content': system},
-                {'role': 'user', 'content': format_user_message(sc['user'], event)}]
+                {'role': 'user', 'content': format_user_message(
+                    sc['user'], event, None if no_lang_hint else sc['lang'])}]
     parser = EmotionTagParser(rep)
     raw, outputs = '', []
     t0 = time.perf_counter()
@@ -140,13 +142,15 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--model-path', help='archivo .gguf (sobrescribe config/llm.json)')
     ap.add_argument('--no-grammar', action='store_true', help='desactiva la gramática GBNF de tags')
+    ap.add_argument('--grammar', action='store_true', help='activa la gramática GBNF aunque config la tenga apagada')
+    ap.add_argument('--no-lang-hint', action='store_true', help='no indicar el idioma del usuario en cada turno')
     ap.add_argument('--runs', type=int, default=1, help='repeticiones por escenario')
     ap.add_argument('--only', help='ejecutar solo los escenarios cuyo id contenga este texto')
     args = ap.parse_args(argv)
 
     cfg = LLMConfig.load()
     cfg = replace(cfg, model_path=args.model_path or cfg.model_path,
-                  use_grammar=cfg.use_grammar and not args.no_grammar)
+                  use_grammar=(cfg.use_grammar or args.grammar) and not args.no_grammar)
     rep = Repertoire.load()
     t0 = time.perf_counter()
     llm = LocalLLM(cfg, rep)
@@ -162,7 +166,7 @@ def main(argv=None):
     results = []
     for run in range(args.runs):
         for sc in scenarios:
-            r = run_scenario(llm, rep, system, sc, pseudo)
+            r = run_scenario(llm, rep, system, sc, pseudo, args.no_lang_hint)
             r['run'] = run
             results.append(r)
             flag = '✓' if r['starts_with_tag'] and not r['invalid_tags'] and not r['pseudo_tags'] else '✗'
@@ -174,10 +178,12 @@ def main(argv=None):
     out_dir = HERE / 'results'
     out_dir.mkdir(exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')
-    name = Path(cfg.model_path).stem + ('' if cfg.use_grammar else '_nogrammar')
+    name = (Path(cfg.model_path).stem + ('_grammar' if cfg.use_grammar else '')
+            + ('_nolang' if args.no_lang_hint else ''))
     out = out_dir / f"{re.sub(r'[^A-Za-z0-9._-]+', '_', name)}_{stamp}.json"
     out.write_text(json.dumps({
         'model_file': Path(cfg.model_path).name, 'use_grammar': cfg.use_grammar,
+        'lang_hint': not args.no_lang_hint,
         'n_gpu_layers': cfg.n_gpu_layers, 'n_ctx': cfg.n_ctx, 'temperature': cfg.temperature,
         'seed': cfg.seed, 'load_ms': round(load_ms), 'warmup_ms': round(llm.warmup_ms), 'grammar': llm.grammar,
         'runs': args.runs, 'timestamp_utc': stamp, 'system_prompt': system,

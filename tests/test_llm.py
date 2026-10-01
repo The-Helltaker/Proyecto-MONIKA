@@ -122,7 +122,7 @@ class TestLocalLLM(ModelFileCase):
 
     def test_project_config_loads(self):
         cfg = LLMConfig.load()
-        self.assertTrue(cfg.use_grammar)
+        self.assertFalse(cfg.use_grammar)   # medido: 3–5× más lento sin mejora de formato
         self.assertEqual(cfg.n_gpu_layers, -1)
 
 
@@ -169,10 +169,14 @@ class TestPrompt(unittest.TestCase):
         self.assertEqual(format_user_message('hola', ev('neutral', 0.99)), 'hola')
         self.assertEqual(format_user_message('hola', ev('sadness', 0.812)),
                          '[emoción del usuario: sadness (0.81)]\nhola')
+        self.assertEqual(format_user_message('hi', ev('joy', 0.9), lang='en'),
+                         '[idioma: English]\n[emoción del usuario: joy (0.90)]\nhi')
+        self.assertEqual(format_user_message('hola', lang='es'), '[idioma: español]\nhola')
 
     def test_system_prompt_has_persona_and_repertoire(self):
         text = build_system_prompt('Eres MONIKA.', Repertoire.load())
         self.assertTrue(text.startswith('Eres MONIKA.'))
+        self.assertIn('[idioma: …]', text)
         self.assertIn('- disgust:', text)
 
 
@@ -188,7 +192,8 @@ class TestTagEval(ModelFileCase):
         self.assertEqual((r['n_tags'], r['n_valid_tags'], r['n_emotion_changes']), (2, 2, 1))
         self.assertEqual(r['pseudo_tags'], ['[love]'])
         self.assertTrue(r['first_plausible'])
-        self.assertIn('[emoción del usuario: joy (0.90)]', FakeBackend.calls[-1]['messages'][1]['content'])
+        self.assertEqual(FakeBackend.calls[-1]['messages'][1]['content'],
+                         '[idioma: español]\n[emoción del usuario: joy (0.90)]\nx')
         self.assertIsNotNone(r['first_event_ms'])
 
     def test_scoring_flags_bad_format(self):

@@ -26,9 +26,10 @@ def main():
     for f in sorted(RESULTS.glob('*.json')):
         d = json.loads(f.read_text(encoding='utf-8'))
         s = d['summary']
-        rows.append([d['model_file'], 'sí' if d['use_grammar'] else 'no', str(d['runs']),
+        rows.append([d['model_file'], 'sí' if d['use_grammar'] else 'no',
+                     'sí' if d.get('lang_hint') else 'no', str(d['runs']),
                      f"{d['load_ms']}"] + ['' if s.get(k) is None else str(s[k]) for k, _ in COLS])
-    head = ['modelo', 'gramática', 'runs', 'carga ms'] + [h for _, h in COLS]
+    head = ['modelo', 'gramática', 'idioma por turno', 'runs', 'carga ms'] + [h for _, h in COLS]
     print('| ' + ' | '.join(head) + ' |')
     print('|' + '---|' * len(head))
     for r in rows:

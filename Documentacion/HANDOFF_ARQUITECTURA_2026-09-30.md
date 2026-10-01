@@ -138,13 +138,14 @@ El código del Notebook 03 sigue escrito para el rol viejo; tiene una nota al in
    (`python -m unittest discover -s tests`).
 2. ~~`classify(text)` + `source`~~ **hecho** en `demo_emotion_detector.py`; falta moverlo a `src/` y unificar
    su `EmotionEvent` con `src/monika/emotion/events.py`.
-3. **LLM local** (en curso, 2026-10-01). **Decisión: el LLM corre dentro del mismo proceso** con
-   llama-cpp-python (backend Vulkan), **sin servidor ni puertos**, por los 3 pilares del proyecto
-   (seguridad de los datos del usuario, velocidad, calidad). README §4.6. Implementado: `src/monika/llm/`
-   (`LocalLLM`, `ThinkFilter`, `build_system_prompt`, `format_user_message` con el gate 0.65), gramática
-   GBNF de tags (`monika.emotion.build_tag_grammar`, formato garantizado) y `evals/tag_adherence/`
-   (22 escenarios EN/ES, con y sin gramática). Falta compilar llama-cpp-python con Vulkan (requiere el
-   paquete `vulkan-headers`), descargar modelos GGUF a `/mnt/hdd`, evaluar y fijar `model_path`.
+3. **LLM local** (2026-10-01). **Decisión: el LLM corre dentro del mismo proceso** con llama-cpp-python 0.3.36
+   (backend Vulkan, compilado sin sudo; receta en CLAUDE.md), **sin servidor ni puertos**, por los 3 pilares.
+   README §4.6. `src/monika/llm/`: `LocalLLM` (warmup de GPU al cargar), `ThinkFilter`, `build_system_prompt`,
+   `format_user_message(text, emoción, lang)` (idioma por turno + gate 0.65). Medido en `evals/tag_adherence/`
+   (22 escenarios × 3): la gramática GBNF no mejora el formato y es 3–5× más lenta → **apagada por defecto**;
+   sin `[idioma: …]` por turno, 77–97% de respuestas a inglés salían en español → con él, 0%. Finalistas:
+   **Gemma 4 E4B Q4_0** (TTFT 52 ms, 94% plausible, 3.7 GB VRAM) y **Qwen3.5-4B Q4_K_M** (TTFT 170 ms, 91%,
+   3.3 GB). Qwen3.5-2B descartado. Modelos en `/mnt/hdd/models`. Falta fijar `model_path` (decisión del usuario).
 4. El demo (`demo_emotion_detector.py`) sigue mostrando personalidades del asistente (legado, anotado).
 5. Entorno: `~/.venvs/MONIKA` (citado en CLAUDE.md) no existe; hay que recrearlo con
    `onnxruntime transformers numpy pandas matplotlib` para correr el demo o la evaluación con el modelo real.

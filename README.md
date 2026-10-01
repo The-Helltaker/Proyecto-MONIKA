@@ -565,11 +565,15 @@ Para source = "assistant_tag", confidence es la intensidad del tag.
 
 **— Gramática GBNF de tags (src/monika/emotion/grammar.py)**
 
-Se genera desde config/emotions.json y restringe el muestreo a `<emocion[:intensidad]> texto (<emocion[:intensidad]> texto)*`, solo con emociones habilitadas. El formato queda **garantizado**, no solo pedido en el prompt. Costo conocido: el texto no puede contener "<". Se puede desactivar (use\_grammar) y la evaluación mide ambos casos.
+Se genera desde config/emotions.json y restringe el muestreo a `<emocion[:intensidad]> texto (<emocion[:intensidad]> texto)*`, solo con emociones habilitadas.
+
+**DECISIÓN (2026-10-01, medida): desactivada por defecto (use\_grammar: false).** En la evaluación (3 modelos × 22 escenarios × 3 repeticiones) los modelos ya cumplen el formato solo con el prompt (100% tag inicial, 99–100% tags válidos, 0% pseudo-tags) y las respuestas salen idénticas con y sin gramática, pero la gramática las hace **3–5× más lentas** (p. ej. 62 vs 205 caracteres/s en Gemma 4 E4B). Se conserva como opción por si un modelo futuro no respeta el formato; el Tag Parser ya tolera tags inválidos.
 
 **— Armado del prompt (src/monika/llm/prompt.py)**
 
 ◆  System prompt = personalidad (texto libre) \+ bloque de emociones generado desde config/emotions.json (4.5).
+
+◆  **Idioma por turno:** cada mensaje del usuario lleva `[idioma: English]` / `[idioma: español]` (en producción lo da el STT, que detecta el idioma). Medido: sin esta marca, con el system prompt en español, el 77–97% de las respuestas a mensajes en inglés salían en español; con ella, 0% en Qwen3.5-4B y Gemma 4 E4B.
 
 ◆  La emoción del usuario (Módulos A/C) se agrega al mensaje del usuario como `[emoción del usuario: sadness (0.81)]`, solo si pasa el gate de 4.1 (conf ≥ 0.65 y ≠ neutral).
 
@@ -595,7 +599,19 @@ Antes de elegir el modelo se mide, con escenarios fijos EN/ES, con y sin gramát
 
 ◆  si la primera emoción es plausible para el escenario;
 
-◆  latencia: carga del modelo, tiempo al primer token y al primer EmotionEvent.
+◆  latencia: carga del modelo, tiempo al primer token y al primer EmotionEvent;
+
+◆  idioma de la respuesta y uso de emojis (la respuesta va a voz).
+
+**— Resultados (2026-10-01, RTX 4060 Ti, Vulkan, sin gramática, con idioma por turno, 66 respuestas por modelo)**
+
+| Modelo (GGUF) | Tamaño / VRAM | 1ª emoción plausible | Idioma equivocado | Emojis | TTFT p50 | Respuesta p50 |
+| :---- | :---- | :---- | :---- | :---- | :---- | :---- |
+| Qwen3.5-2B Q4\_K\_M | 1.3 GB / — | 74% | 23% | 8% | 73 ms | 299 ms |
+| Qwen3.5-4B Q4\_K\_M | 2.7 GB / 3.3 GB | 91% | 0% | 0% | 170 ms | 883 ms |
+| Gemma 4 E4B Q4\_0 | 4.6 GB / 3.7 GB | 94% | 0% | 0% | 52 ms | 554 ms |
+
+Los tres: 97–100% tag inicial, 99–100% tags válidos, 0% pseudo-tags. Qwen3.5-2B queda descartado por calidad (idioma y emojis). Detalle y respuestas completas en evals/tag\_adherence/results/.
 
 # **// 5\. TOOL CALLING Y HERRAMIENTAS EXTERNAS**
 
