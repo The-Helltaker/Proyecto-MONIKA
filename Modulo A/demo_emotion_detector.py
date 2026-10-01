@@ -74,15 +74,18 @@ EMOTION_EMOJI = {
 # ── EmotionEvent ──────────────────────────────────────────────────────────────
 @dataclass
 class EmotionEvent:
+    # Contrato común (README §4.5); mismo esquema que src/monika/emotion/events.py.
     emotion:      str
     confidence:   float
     timestamp_ms: float = field(default_factory=lambda: time.time() * 1000)
+    source:       str   = 'user_text'
 
     def to_dict(self) -> dict:
         return {
             'emotion':      self.emotion,
             'confidence':   round(self.confidence, 4),
             'timestamp_ms': round(self.timestamp_ms, 2),
+            'source':       self.source,
         }
 
 
@@ -126,6 +129,7 @@ class EmotionDetector:
         self._callbacks:      List[Callable]       = []
         self._last_break_pos: int                  = -1
         self._token_count:    int                  = 0   # conteo incremental del buffer
+        self._last_event:     Optional[EmotionEvent] = None
 
         self._warmup()
 
@@ -176,6 +180,18 @@ class EmotionDetector:
                 self._infer()
             elif n_tokens >= self.min_tokens * 2:
                 self._infer()
+
+    def classify(self, text: str) -> Optional[EmotionEvent]:
+        """Clasifica un mensaje completo del usuario (README §4.1).
+
+        Equivale a push(text) + flush(): los callbacks reciben los mismos eventos.
+        Devuelve el EmotionEvent final, o None si el texto está vacío.
+        """
+        self.reset()
+        self._last_event = None
+        self.push(text)
+        self.flush()
+        return self._last_event
 
     def flush(self):
         if self._buffer.strip():
@@ -247,6 +263,7 @@ class EmotionDetector:
             return
 
         event = EmotionEvent(emotion=chosen, confidence=conf)
+        self._last_event = event
         for cb in self._callbacks:
             cb(event)
 

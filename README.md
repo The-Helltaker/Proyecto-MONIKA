@@ -211,7 +211,7 @@ En cambio, la emoción del usuario no la da el LLM gratis. Para eso un clasifica
 
 Entrada:
 
-◆  detector.classify(text: str) \-\> EmotionEvent — clasifica un mensaje completo del usuario (bloqueante, \~2–6 ms en CPU INT8). Equivale a push(text) \+ flush() de la implementación actual.
+◆  detector.classify(text: str) \-\> EmotionEvent — clasifica un mensaje completo del usuario (bloqueante, \~2–6 ms en CPU INT8). Equivale a push(text) \+ flush(). Implementado (2026-10-01) en Modulo A/demo\_emotion\_detector.py; el EmotionEvent ya incluye source.
 
 ◆  detector.push(chunk: str) / detector.flush() — se conservan para texto en streaming (p. ej. un STT incremental); flush() siempre emite.
 
@@ -480,7 +480,8 @@ Capa completamente opcional. El sistema funciona perfectamente sin estos módulo
 | **Input** | Stream de tokens del LLM con tags inline |
 | **Output 1** | Segmentos de texto limpio \+ emoción → TTS Engine |
 | **Output 2** | EmotionEvent por cada cambio de emoción → Avatar Controller |
-| **Configuración** | config/emotions.json — repertorio de emociones (fuente única) |
+| **Configuración** | config/emotions.json — repertorio de emociones (fuente única; ruta sobrescribible con MONIKA\_EMOTIONS\_CONFIG) |
+| **Implementación** | src/monika/emotion/tag\_parser.py (EmotionTagParser: feed(chunk) / finish(), callbacks on\_emotion / on\_segment) · prompt.py genera el bloque del system prompt |
 
 **— Formato del tag**
 
@@ -707,8 +708,8 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ ~~Documentar resultados del Módulo A en formato de paper científico.~~ Borrador listo (Modulo A/main.tex); reenfocar la motivación a emoción del usuario.
 
-▸ Implementar el Emotion Tag Parser y el generador del system prompt desde config/emotions.json.
+▸ ~~Implementar el Emotion Tag Parser y el generador del system prompt desde config/emotions.json.~~ Hecho (2026-10-01): src/monika/emotion/ (tag\_parser, repertoire, prompt), con tests en tests/.
 
-▸ Agregar detector.classify(text) al Módulo A y moverlo a src/.
+▸ ~~Agregar detector.classify(text) al Módulo A~~ (hecho); falta moverlo a src/ y unificar su EmotionEvent con src/monika/emotion/events.py.
 
 \[ FIN DEL DOCUMENTO — v1.4 — Septiembre 2026 \]

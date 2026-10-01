@@ -34,20 +34,27 @@ All seeds fixed at `SEED = 42`.
 
 - **Assistant emotion** now comes from **inline tags emitted by the LLM**
   (`<joy> text… <neutral> text…`, optional `<joy:0.6>` intensity). A deterministic
-  **Emotion Tag Parser** (not yet implemented) strips the tags, sends clean text segments +
+  **Emotion Tag Parser** (`src/monika/emotion/tag_parser.py`) strips the tags, sends clean text segments +
   emotion to the TTS, and emits an `EmotionEvent` to the Avatar Controller on each change.
   The repertoire lives in `config/emotions.json` (description for the system prompt,
   aliases, avatar preset, TTS params). Adding an emotion needs no retraining, only
   avatar/TTS assets.
 - **Módulo A** now classifies the **user's text** (typed or STT). Its output goes to the LLM
-  as context and to the Avatar Controller for empathic reactions. The planned interface is
-  `detector.classify(text) -> EmotionEvent` (≡ `push(text)` + `flush()`; not yet
-  implemented). push/flush stays for streaming STT or as a fallback when the LLM emits no
+  as context and to the Avatar Controller for empathic reactions. The interface is
+  `detector.classify(text) -> EmotionEvent` (≡ `push(text)` + `flush()`; implemented in
+  `demo_emotion_detector.py`). push/flush stays for streaming STT or as a fallback when the LLM emits no
   tags. The personality `logit_bias` system is no longer needed in the pipeline.
 - Common `EmotionEvent`: `{"emotion", "confidence", "timestamp_ms", "source"}` with
   `source ∈ {assistant_tag, user_text, user_voice}`.
 
 The model, eval and paper numbers below are unchanged; only the module's place in the pipeline moved.
+
+## Emotion tags (src/)
+
+`src/monika/emotion/`: `EmotionTagParser` (`feed(chunk)`/`finish()`, callbacks `on_emotion`/`on_segment`),
+`Repertoire.load()` (reads `config/emotions.json`, override with `MONIKA_EMOTIONS_CONFIG`),
+`build_emotion_instructions(rep)` (system-prompt block), `EmotionEvent` (common contract). Stdlib only.
+Tests: `python -m unittest discover -s tests` from the repo root.
 
 ## Módulo A implementation
 
@@ -59,7 +66,7 @@ detector.flush()            # signals end of LLM turn; forces inference
 detector.on_emotion(cb)     # register callback for EmotionEvent
 ```
 
-`EmotionEvent` carries `{"emotion": str, "confidence": float, "timestamp_ms": float}` (the current code does not yet include `source`). It was originally broadcast to the Avatar Controller and TTS Engine; see the architecture decision above for its new consumers.
+`EmotionEvent` carries `{"emotion": str, "confidence": float, "timestamp_ms": float}` (plus `source`, default `user_text`). It was originally broadcast to the Avatar Controller and TTS Engine; see the architecture decision above for its new consumers.
 
 Inference is triggered when the buffer reaches `min_tokens` (default 64 from demo, 128 from `detector_config.json`) near a sentence boundary, or `2 × min_tokens` regardless. A **probability EMA** (`ema_alpha = 0.40`) smooths successive predictions within a turn. A **`confidence_floor`** (0.65) suppresses low-confidence mid-turn emissions; `flush()` always emits regardless of confidence.
 

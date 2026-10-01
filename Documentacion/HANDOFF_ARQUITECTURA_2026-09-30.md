@@ -74,10 +74,10 @@ Diagramas: `Documentacion/arquitectura_sistema_asistente_avatar_v6.svg` y
 {"emotion": "str", "confidence": 0.0, "timestamp_ms": 0.0,
  "source": "assistant_tag | user_text | user_voice"}
 ```
-Para `assistant_tag`, `confidence` es la intensidad del tag. El código actual **todavía no** emite `source`.
+Para `assistant_tag`, `confidence` es la intensidad del tag. Ya implementado (`src/monika/emotion/events.py`; el detector usa `source="user_text"` por defecto).
 
 **Módulo A**
-- `detector.classify(text) -> EmotionEvent`: **planeada**, equivale a `push(text)` + `flush()`.
+- `detector.classify(text) -> EmotionEvent`: **implementada**, equivale a `push(text)` + `flush()`.
 - `push(chunk)` / `flush()`: existentes. Se conservan para STT incremental y como **fallback** (clasificar
   el texto del LLM si este no emite ningún tag en el turno).
 - Inyección al LLM solo si `confidence ≥ 0.65` y la emoción no es `neutral`. El LLM la trata como pista.
@@ -119,8 +119,11 @@ Para `assistant_tag`, `confidence` es la intensidad del tag. El código actual *
   viejo.
 
 **Código**
-1. Implementar el **Emotion Tag Parser** y el generador del system prompt desde `config/emotions.json`.
-2. Agregar `classify(text)` y el campo `source` al `EmotionDetector`, y moverlo a `src/`.
+1. ~~Emotion Tag Parser y generador del system prompt~~ **hecho** (2026-10-01): `src/monika/emotion/`
+   (`tag_parser.py`, `repertoire.py`, `prompt.py`, `events.py`), 19 tests en `tests/test_emotion_tags.py`
+   (`python -m unittest discover -s tests`).
+2. ~~`classify(text)` + `source`~~ **hecho** en `demo_emotion_detector.py`; falta moverlo a `src/` y unificar
+   su `EmotionEvent` con `src/monika/emotion/events.py`.
 3. El demo (`demo_emotion_detector.py`) sigue mostrando personalidades del asistente (legado).
 
 **Decisiones abiertas**

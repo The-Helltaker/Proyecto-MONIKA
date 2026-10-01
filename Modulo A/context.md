@@ -82,7 +82,7 @@ EmotionDetector(
 ```
 
 ### Interfaz pública
-- `classify(text: str) -> EmotionEvent` — **planeada** (README §4.1): un mensaje completo del usuario; equivale a `push(text)` + `flush()`
+- `classify(text: str) -> EmotionEvent` — implementada (README §4.1): un mensaje completo del usuario; equivale a `push(text)` + `flush()`
 - `push(chunk: str)` — recibe texto en streaming, no bloqueante (útil para STT incremental o como fallback si el LLM no emite tags)
 - `flush()` — fuerza clasificación al fin del texto; siempre emite
 - `reset()` — limpia estado al inicio de turno
@@ -92,7 +92,7 @@ EmotionDetector(
 ### Contrato de salida
 ```python
 EmotionEvent { emotion: str, confidence: float, timestamp_ms: float }
-# contrato común planeado (README §4.5): + source: "user_text" | "user_voice" | "assistant_tag"
+# + source: "user_text" (default) | "user_voice" | "assistant_tag"  (contrato común, README §4.5)
 ```
 
 ---
@@ -193,7 +193,6 @@ Con `confidence_floor=0.0` (calidad pura), promedio sobre chunks 32/64/128:
 - H3 (dominio): ~~fine-tuning sobre texto generado por LLM~~ ya no aplica tras el cambio de rol. Ahora el dominio objetivo es el mensaje conversacional corto dirigido a un asistente y la transcripción de STT (sin puntuación). Conviene ampliar el set manual con esos casos antes de tocar el modelo.
 
 **Pendiente — nuevo rol:**
-- Implementar `classify(text)` y el campo `source` en `EmotionEvent`.
 - Extraer `EmotionDetector` de `demo_emotion_detector.py` a `src/` (regla de arquitectura).
 
 ---
