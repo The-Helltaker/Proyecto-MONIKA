@@ -1,9 +1,11 @@
 {
-  "_comment": "Adaptador del LLM local (README §4.6). Cualquier servidor con API compatible con OpenAI: ollama (http://127.0.0.1:11434/v1), llama.cpp server (http://127.0.0.1:8080/v1), LM Studio (http://127.0.0.1:1234/v1). Sobrescribible con MONIKA_LLM_URL y MONIKA_LLM_MODEL.",
-  "base_url": "http://127.0.0.1:11434/v1",
-  "model": "",
+  "_comment": "LLM local dentro del proceso con llama-cpp-python (README §4.6). model_path: archivo .gguf (guardar en /mnt/hdd si / está lleno). Sobrescribible con MONIKA_LLM_MODEL_PATH o MONIKA_LLM_CONFIG.",
+  "model_path": "",
+  "n_gpu_layers": -1,
+  "n_ctx": 4096,
   "temperature": 0.7,
   "max_tokens": 400,
-  "timeout_s": 120,
+  "use_grammar": true,
+  "seed": 42,
   "persona": "Eres MONIKA, una asistente de voz con avatar holográfico. Hablas de forma cálida, natural y breve, como en una conversación hablada: frases cortas, sin listas largas ni formato markdown. Respondes en el idioma del usuario."
 }

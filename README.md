@@ -48,7 +48,7 @@ Versión 1.4  ·  Septiembre 2026 (v1.0 Abril 2026)
 
   4.5 Emoción del asistente — Tags inline del LLM
 
-  4.6 Adaptador del LLM local
+  4.6 LLM local dentro del proceso
 
 **5\.** Tool Calling y Herramientas Externas	11
 
@@ -67,6 +67,8 @@ Asistente de voz con avatar holográfico que corre completamente de forma local 
 La meta final es un dispositivo físico autónomo con micrófono, pantalla holográfica, cámara opcional y capacidad de conectarse a internet únicamente para herramientas externas específicas — nunca para enviar datos personales a servidores en la nube.
 
 ## **\> 1.1 Principios de diseño**
+
+**RULE:** Toda decisión de arquitectura e implementación se justifica por los **tres pilares**, en este orden: **(1) seguridad de los datos del usuario, (2) velocidad, (3) calidad de respuesta.** Las afirmaciones de latencia se respaldan con mediciones, no con supuestos.
 
 ▸ Privacidad total: los datos del usuario nunca salen del dispositivo local.
 
@@ -184,7 +186,7 @@ El sistema completo debe correr localmente en hardware de consumo. Estrategias p
 
 ▸ **Los módulos de visión se activan al recibir una pregunta visual, no en video continuo.**CV bajo demanda:
 
-▸ **Modelos en formato GGUF con llama.cpp u ollama para minimizar uso de VRAM y RAM.**LLM cuantizado:
+▸ **Modelos GGUF cuantizados cargados en el mismo proceso con llama.cpp (llama-cpp-python, backend Vulkan), sin servidor ni puertos (4.6).**LLM cuantizado:
 
 # **// 4\. MÓDULOS DEL SISTEMA**
 
@@ -539,16 +541,31 @@ Para source = "assistant_tag", confidence es la intensidad del tag.
 
 ◆  **Fallback opcional:** si el LLM no emite ningún tag en todo un turno, el Módulo A puede clasificar el texto generado como respaldo, con su interfaz push/flush original.
 
-## **\> 4.6 Adaptador del LLM local**
+## **\> 4.6 LLM local dentro del proceso**
 
-**DECISIÓN (2026-10-01).** El sistema habla con el LLM a través de la API **compatible con OpenAI** (`POST /v1/chat/completions` con `stream: true`). La exponen llama.cpp server, ollama y LM Studio, así que el runtime se puede cambiar sin tocar código. El modelo se elige por configuración.
+**DECISIÓN (2026-10-01).** El LLM se carga **dentro del mismo proceso** de MONIKA con llama-cpp-python (motor llama.cpp, modelos GGUF). No hay servidor ni puerto. Reemplaza el diseño inicial con servidor HTTP local (descartado el mismo día). Justificación por los tres pilares:
 
-| COMPONENTE | Adaptador LLM |
+◆  **Seguridad de los datos del usuario:** no hay ningún puerto que otro programa de la máquina, o una página web en el navegador, pueda usar para leer o mandar prompts. No hay superficie de ataque que configurar ni proteger con claves.
+
+◆  **Velocidad:** cero costo de comunicación entre procesos. Medido en el equipo de desarrollo, el HTTP local costaba \~0.4 ms al inicio y \~6 µs por token; es poco, pero en hardware modesto ese costo de CPU crece y aquí no se paga.
+
+◆  **Calidad:** igual que con servidor. Además se usa una gramática GBNF que garantiza el formato de tags (ver abajo).
+
+**Riesgo aceptado:** si el motor falla (sin memoria de GPU, error del backend), cae todo el proceso. Mitigación: fijar n\_ctx, capas en GPU y tamaño de modelo según el hardware, y validar al arrancar. Si en la práctica aparecen fallos, el LLM puede pasar a un proceso hijo comunicado por pipe del sistema operativo (sin puertos).
+
+**Backend de GPU: Vulkan.** llama-cpp-python se compila con `CMAKE_ARGS="-DGGML_VULKAN=on"`. Es el backend que funciona en más GPUs (NVIDIA, AMD, Intel y varias ARM), lo que importa para el dispositivo final, y no requiere el CUDA toolkit (5.25 GB). La diferencia de velocidad contra CUDA se mide en la evaluación.
+
+| COMPONENTE | LLM local |
 | :---- | :---- |
-| **Implementación** | src/monika/llm/client.py — ChatClient.stream(messages) → Iterator\[str\] (solo stdlib) |
-| **Configuración** | config/llm.json (base\_url, model, temperature, max\_tokens); sobrescribible con MONIKA\_LLM\_URL y MONIKA\_LLM\_MODEL |
+| **Implementación** | src/monika/llm/engine.py — LocalLLM(cfg, repertorio).stream(messages) → Iterator\[str\] |
+| **Configuración** | config/llm.json (model\_path, n\_gpu\_layers, n\_ctx, temperature, max\_tokens, use\_grammar, seed, persona); sobrescribible con MONIKA\_LLM\_MODEL\_PATH y MONIKA\_LLM\_CONFIG |
+| **Modelos** | Archivos .gguf fuera del repo (por espacio, en /mnt/hdd en el equipo de desarrollo) |
 | **Input** | Lista de mensajes {role, content} (system \+ historial \+ usuario) |
 | **Output** | Stream de fragmentos de texto → Emotion Tag Parser (4.5) |
+
+**— Gramática GBNF de tags (src/monika/emotion/grammar.py)**
+
+Se genera desde config/emotions.json y restringe el muestreo a `<emocion[:intensidad]> texto (<emocion[:intensidad]> texto)*`, solo con emociones habilitadas. El formato queda **garantizado**, no solo pedido en el prompt. Costo conocido: el texto no puede contener "<". Se puede desactivar (use\_grammar) y la evaluación mide ambos casos.
 
 **— Armado del prompt (src/monika/llm/prompt.py)**
 
@@ -560,11 +577,11 @@ Para source = "assistant_tag", confidence es la intensidad del tag.
 
 **— Bloques de razonamiento**
 
-Algunos modelos (p. ej. los de tipo "thinking") emiten `<think>…</think>` antes de responder. El adaptador elimina esos bloques del stream, aunque lleguen partidos entre tokens, para que no lleguen al parser ni al TTS. Si el servidor manda el razonamiento en un campo aparte (reasoning\_content), se ignora.
+Algunos modelos (p. ej. los de tipo "thinking") emiten `<think>…</think>` antes de responder. El motor elimina esos bloques del stream, aunque lleguen partidos entre tokens, para que no lleguen al parser ni al TTS. Con la gramática activa el modelo no puede emitirlos, lo que además evita su latencia.
 
 **— Evaluación de adherencia a tags (evals/tag\_adherence/)**
 
-Antes de elegir el modelo se mide, con escenarios fijos EN/ES:
+Antes de elegir el modelo se mide, con escenarios fijos EN/ES, con y sin gramática:
 
 ◆  tasa de respuestas que empiezan con tag válido y tasa de tags válidos;
 
@@ -574,7 +591,7 @@ Antes de elegir el modelo se mide, con escenarios fijos EN/ES:
 
 ◆  si la primera emoción es plausible para el escenario;
 
-◆  latencia: tiempo al primer token y al primer EmotionEvent.
+◆  latencia: carga del modelo, tiempo al primer token y al primer EmotionEvent.
 
 # **// 5\. TOOL CALLING Y HERRAMIENTAS EXTERNAS**
 
@@ -689,7 +706,7 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 | Capa | Opciones principales | Notas |
 | :---- | :---- | :---- |
-| LLM local | llama.cpp, ollama, LM Studio | Modelos cuantizados GGUF |
+| LLM local | llama.cpp en proceso (llama-cpp-python, Vulkan) — decidido 2026-10-01 | Modelos GGUF cuantizados; sin servidor (4.6) |
 | LLM multimodal (CV) | LLaVA, Moondream, MiniCPM-V | Para módulos CV-A y CV-B |
 | Speech to Text | Whisper (local), Vosk | Whisper tiny/base para baja latencia |
 | Text to Speech | Coqui TTS, Piper, Kokoro | Piper muy liviano para edge |
@@ -751,6 +768,6 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ ~~Agregar detector.classify(text) al Módulo A~~ (hecho); falta moverlo a src/ y unificar su EmotionEvent con src/monika/emotion/events.py.
 
-▸ Adaptador LLM (src/monika/llm/) y banco de evaluación de tags (evals/tag\_adherence/) implementados (2026-10-01). Falta: instalar el runtime (ollama), descargar 2–3 modelos candidatos, correr la evaluación y elegir el modelo base.
+▸ LLM local en proceso (src/monika/llm/, 4.6) y banco de evaluación de tags (evals/tag\_adherence/) implementados (2026-10-01). Falta: compilar llama-cpp-python con Vulkan, descargar 2–3 modelos GGUF candidatos, correr la evaluación con y sin gramática y fijar model\_path.
 
 \[ FIN DEL DOCUMENTO — v1.4 — Septiembre 2026 \]

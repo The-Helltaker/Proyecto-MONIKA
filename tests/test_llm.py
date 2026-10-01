@@ -1,65 +1,67 @@
-"""Tests del adaptador LLM (README §4.6) y del scoring de evals/tag_adherence.
+"""Tests del LLM en proceso (README §4.6), la gramática de tags y el scoring de evals/tag_adherence.
 
-Usa un servidor HTTP local falso que emite SSE como ollama / llama.cpp server.
-Ejecutar desde la raíz del repo:  python -m unittest discover -s tests
+El backend llama-cpp-python se reemplaza por uno falso; si llama_cpp está instalado, además se
+compila la gramática real. Ejecutar desde la raíz del repo:  python -m unittest discover -s tests
 """
 import importlib.util
 import json
 import os
+import re
 import sys
 import tempfile
-import threading
 import unittest
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from monika.emotion import EmotionEvent, Repertoire  # noqa: E402
+from monika.emotion import (  # noqa: E402
+    EmotionEvent, EmotionSpec, EmotionTagParser, Repertoire, build_emotion_instructions,
+    build_tag_grammar,
+)
 from monika.llm import (  # noqa: E402
-    ChatClient, LLMConfig, ThinkFilter, build_system_prompt, format_user_message,
+    LLMConfig, LocalLLM, ThinkFilter, build_system_prompt, format_user_message,
 )
 
 spec = importlib.util.spec_from_file_location('tag_eval', ROOT / 'evals' / 'tag_adherence' / 'run.py')
 tag_eval = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tag_eval)
 
-
-class FakeLLM(BaseHTTPRequestHandler):
-    pieces = []          # fragmentos que se mandan como deltas
-    last_body = None
-
-    def do_POST(self):
-        FakeLLM.last_body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-        self.send_response(200)
-        self.send_header('Content-Type', 'text/event-stream')
-        self.end_headers()
-        self.wfile.write(b': keep-alive\n\n')
-        self.wfile.write(b'data: {"choices":[{"delta":{"role":"assistant"}}]}\n\n')
-        self.wfile.write(b'data: {"choices":[{"delta":{"reasoning_content":"pensando"}}]}\n\n')
-        for p in FakeLLM.pieces:
-            chunk = {'choices': [{'delta': {'content': p}}]}
-            self.wfile.write(f'data: {json.dumps(chunk)}\n\n'.encode())
-        self.wfile.write(b'data: [DONE]\n\n')
-
-    def log_message(self, *a):
-        pass
+HAS_LLAMA = importlib.util.find_spec('llama_cpp') is not None
 
 
-class ServerCase(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.server = HTTPServer(('127.0.0.1', 0), FakeLLM)
-        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
-        cls.cfg = LLMConfig(base_url=f'http://127.0.0.1:{cls.server.server_port}/v1',
-                            model='fake', persona='Eres MONIKA.', extra={'think': False})
+class FakeBackend:
+    """Sustituye a LlamaCppBackend: devuelve fragmentos fijos y registra la llamada."""
+    pieces = []
+    calls = []
 
-    @classmethod
-    def tearDownClass(cls):
-        cls.server.shutdown()
-        cls.server.server_close()
+    def __init__(self, cfg):
+        self.cfg = cfg
+
+    def chat_stream(self, messages, grammar, temperature, max_tokens):
+        FakeBackend.calls.append(dict(messages=messages, grammar=grammar,
+                                      temperature=temperature, max_tokens=max_tokens))
+        yield from FakeBackend.pieces
+
+
+class ModelFileCase(unittest.TestCase):
+    """Crea un archivo .gguf vacío para que LocalLLM pase la validación de ruta."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.model = Path(self.tmp.name) / 'fake.gguf'
+        self.model.write_bytes(b'')
+        self.cfg = LLMConfig(model_path=str(self.model), persona='Eres MONIKA.')
+        self.rep = Repertoire.load()
+        FakeBackend.calls = []
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def llm(self, **overrides):
+        return LocalLLM(replace(self.cfg, **overrides), self.rep, backend_factory=FakeBackend)
 
 
 class TestThinkFilter(unittest.TestCase):
@@ -84,30 +86,72 @@ class TestThinkFilter(unittest.TestCase):
         self.assertEqual(self.run_filter(['fin <thi']), 'fin <thi')
 
 
-class TestClient(ServerCase):
-    def test_streams_content_without_think_or_reasoning(self):
-        FakeLLM.pieces = ['<thi', 'nk>x</think>', '<joy>', ' Hola', ' mundo.']
-        out = list(ChatClient(self.cfg).stream([{'role': 'user', 'content': 'hola'}]))
-        self.assertEqual(''.join(out), '<joy> Hola mundo.')
-        body = FakeLLM.last_body
-        self.assertTrue(body['stream'])
-        self.assertEqual(body['model'], 'fake')
-        self.assertFalse(body['think'])                 # campos extra pasan al request
+class TestLocalLLM(ModelFileCase):
+    def test_stream_strips_think_and_passes_grammar(self):
+        FakeBackend.pieces = ['<thi', 'nk>x</think>', '<joy>', ' Hola', ' mundo.']
+        out = ''.join(self.llm().stream([{'role': 'user', 'content': 'hola'}]))
+        self.assertEqual(out, '<joy> Hola mundo.')
+        call = FakeBackend.calls[-1]
+        self.assertEqual(call['grammar'], build_tag_grammar(self.rep))
+        self.assertEqual((call['temperature'], call['max_tokens']), (0.7, 400))
 
-    def test_requires_model(self):
+    def test_grammar_can_be_disabled(self):
+        FakeBackend.pieces = ['hola']
+        list(self.llm(use_grammar=False).stream([]))
+        self.assertIsNone(FakeBackend.calls[-1]['grammar'])
+
+    def test_requires_existing_model(self):
         with self.assertRaises(ValueError):
-            ChatClient(LLMConfig(base_url='http://x', model=''))
+            self.llm(model_path='')
+        with self.assertRaises(FileNotFoundError):
+            self.llm(model_path=str(self.model) + '.missing')
 
-    def test_config_env_overrides(self):
+    def test_config_env_override(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / 'llm.json'
-            path.write_text(json.dumps({'_comment': 'x', 'base_url': 'http://a/v1', 'model': 'm1'}))
-            with mock.patch.dict(os.environ, {'MONIKA_LLM_MODEL': 'm2', 'MONIKA_LLM_URL': 'http://b/v1'}):
-                cfg = LLMConfig.load(path)
-        self.assertEqual((cfg.model, cfg.base_url), ('m2', 'http://b/v1'))
+            path.write_text(json.dumps({'_comment': 'x', 'model_path': 'a.gguf'}))
+            with mock.patch.dict(os.environ, {'MONIKA_LLM_MODEL_PATH': 'b.gguf'}):
+                self.assertEqual(LLMConfig.load(path).model_path, 'b.gguf')
 
     def test_project_config_loads(self):
-        self.assertTrue(LLMConfig.load().base_url.endswith('/v1'))
+        cfg = LLMConfig.load()
+        self.assertTrue(cfg.use_grammar)
+        self.assertEqual(cfg.n_gpu_layers, -1)
+
+
+class TestGrammar(unittest.TestCase):
+    @staticmethod
+    def as_regex(rep):
+        """Equivalente en regex de build_tag_grammar, para validar textos en los tests."""
+        names = '|'.join(rep.names)
+        tag = rf'<({names})(:(0(\.[0-9])?|1(\.0)?))?>'
+        return re.compile(rf'^({tag}[^<]+)+$')
+
+    def test_lists_only_enabled_emotions(self):
+        rep = Repertoire([EmotionSpec('neutral', 'n'), EmotionSpec('joy', 'j'),
+                          EmotionSpec('pride', 'p', enabled=False)], default='neutral')
+        g = build_tag_grammar(rep)
+        self.assertIn('emotion ::= "neutral" | "joy"\n', g)
+        self.assertNotIn('pride', g)
+
+    def test_prompt_examples_satisfy_grammar(self):
+        rep = Repertoire.load()
+        rx = self.as_regex(rep)
+        examples = [l[2:] for l in build_emotion_instructions(rep).splitlines() if l.startswith('- <')]
+        self.assertTrue(examples)
+        for ex in examples:
+            self.assertRegex(ex, rx)
+
+    def test_grammar_shape(self):
+        rx = self.as_regex(Repertoire.load())
+        self.assertRegex('<joy> hola <sadness:0.6> pero', rx)
+        for bad in ('hola <joy> x', '<joy:0.75> x', '<happy> x', '<joy>', '<joy> 3 < 5'):
+            self.assertNotRegex(bad, rx)
+
+    @unittest.skipUnless(HAS_LLAMA, 'llama_cpp no instalado')
+    def test_compiles_in_llama_cpp(self):
+        from llama_cpp import LlamaGrammar
+        self.assertIsNotNone(LlamaGrammar.from_string(build_tag_grammar(Repertoire.load()), verbose=False))
 
 
 class TestPrompt(unittest.TestCase):
@@ -125,30 +169,27 @@ class TestPrompt(unittest.TestCase):
         self.assertIn('- disgust:', text)
 
 
-class TestTagEval(ServerCase):
+class TestTagEval(ModelFileCase):
     def test_end_to_end_scoring(self):
-        FakeLLM.pieces = ['<think>ok</think>', '<jo', 'y> ¡Qué', ' bien! ', '<sadness:0.6>',
-                          ' Pero te', ' extrañarán [love].']
-        rep = Repertoire.load()
+        FakeBackend.pieces = ['<think>ok</think>', '<jo', 'y> ¡Qué', ' bien! ', '<sadness:0.6>',
+                              ' Pero te', ' extrañarán [love].']
         sc = {'id': 't', 'lang': 'es', 'kind': 'mixed', 'user': 'x', 'plausible': ['joy'],
               'user_emotion': {'emotion': 'joy', 'confidence': 0.9}}
-        r = tag_eval.run_scenario(ChatClient(self.cfg), rep, 'sys', sc, tag_eval.pseudo_tag_re(rep))
+        r = tag_eval.run_scenario(self.llm(), self.rep, 'sys', sc, tag_eval.pseudo_tag_re(self.rep))
         self.assertTrue(r['starts_with_tag'])
         self.assertEqual(r['emotions'], ['joy', 'sadness'])
         self.assertEqual((r['n_tags'], r['n_valid_tags'], r['n_emotion_changes']), (2, 2, 1))
         self.assertEqual(r['pseudo_tags'], ['[love]'])
         self.assertTrue(r['first_plausible'])
-        self.assertIn('[emoción del usuario: joy (0.90)]', FakeLLM.last_body['messages'][1]['content'])
+        self.assertIn('[emoción del usuario: joy (0.90)]', FakeBackend.calls[-1]['messages'][1]['content'])
         self.assertIsNotNone(r['first_event_ms'])
 
     def test_scoring_flags_bad_format(self):
-        rep = Repertoire.load()
-        from monika.emotion import EmotionTagParser
-        p = EmotionTagParser(rep)
+        p = EmotionTagParser(self.rep)
         raw = 'Claro. <melancholy> *joy* hola'
         with self.assertLogs('monika.emotion.tag_parser', 'WARNING'):
             outs = p.feed(raw) + p.finish()
-        r = tag_eval.score_response(raw, outs, rep, ['joy'], tag_eval.pseudo_tag_re(rep))
+        r = tag_eval.score_response(raw, outs, self.rep, ['joy'], tag_eval.pseudo_tag_re(self.rep))
         self.assertFalse(r['starts_with_tag'])
         self.assertEqual(r['invalid_tags'], ['melancholy'])
         self.assertEqual(r['pseudo_tags'], ['*joy*'])

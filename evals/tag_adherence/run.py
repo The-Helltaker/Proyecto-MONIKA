@@ -1,10 +1,13 @@
 """Evaluación de adherencia a tags de emoción de un LLM local (README §4.6).
 
-Uso (desde la raíz del repo, con un servidor OpenAI-compatible corriendo):
-    python evals/tag_adherence/run.py --model qwen3:4b [--runs 3] [--url http://127.0.0.1:11434/v1]
+Uso (desde la raíz del repo, con el venv que tiene llama-cpp-python):
+    ~/.venvs/MONIKA/bin/python evals/tag_adherence/run.py --model-path /mnt/hdd/models/x.gguf \
+        [--runs 3] [--no-grammar]
 
-Cada escenario se manda con el system prompt real (personalidad + bloque de emociones) y la
-respuesta pasa por el Emotion Tag Parser real. Resultados en evals/tag_adherence/results/.
+El modelo se carga en el mismo proceso (sin servidor). Cada escenario se manda con el system
+prompt real (personalidad + bloque de emociones) y la respuesta pasa por el Emotion Tag Parser
+real. Con --no-grammar se mide al modelo sin la restricción GBNF (cuánto respeta el formato solo
+con el prompt). Resultados en evals/tag_adherence/results/.
 """
 import argparse
 import json
@@ -20,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
 
 from monika.emotion import EmotionEvent, EmotionTagParser, Repertoire, Segment  # noqa: E402
-from monika.llm import ChatClient, LLMConfig, build_system_prompt, format_user_message  # noqa: E402
+from monika.llm import LLMConfig, LocalLLM, build_system_prompt, format_user_message  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 TAG_RE = re.compile(r'<([A-Za-z][A-Za-z0-9_:.]*)>')
@@ -60,7 +63,7 @@ def score_response(raw: str, outputs: list, rep: Repertoire, plausible: list, ps
     }
 
 
-def run_scenario(client: ChatClient, rep: Repertoire, system: str, sc: dict, pseudo: re.Pattern) -> dict:
+def run_scenario(llm: LocalLLM, rep: Repertoire, system: str, sc: dict, pseudo: re.Pattern) -> dict:
     hint = sc.get('user_emotion')
     event = EmotionEvent(hint['emotion'], hint['confidence'], 'user_text') if hint else None
     messages = [{'role': 'system', 'content': system},
@@ -69,7 +72,7 @@ def run_scenario(client: ChatClient, rep: Repertoire, system: str, sc: dict, pse
     raw, outputs = '', []
     t0 = time.perf_counter()
     ttft = first_event = None
-    for piece in client.stream(messages):
+    for piece in llm.stream(messages):
         now = (time.perf_counter() - t0) * 1000
         ttft = ttft if ttft is not None else now
         raw += piece
@@ -118,15 +121,20 @@ def summarize(results: list) -> dict:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--model', help='sobrescribe config/llm.json y MONIKA_LLM_MODEL')
-    ap.add_argument('--url', help='sobrescribe base_url')
+    ap.add_argument('--model-path', help='archivo .gguf (sobrescribe config/llm.json)')
+    ap.add_argument('--no-grammar', action='store_true', help='desactiva la gramática GBNF de tags')
     ap.add_argument('--runs', type=int, default=1, help='repeticiones por escenario')
     ap.add_argument('--only', help='ejecutar solo los escenarios cuyo id contenga este texto')
     args = ap.parse_args(argv)
 
     cfg = LLMConfig.load()
-    cfg = replace(cfg, model=args.model or cfg.model, base_url=args.url or cfg.base_url)
-    client, rep = ChatClient(cfg), Repertoire.load()
+    cfg = replace(cfg, model_path=args.model_path or cfg.model_path,
+                  use_grammar=cfg.use_grammar and not args.no_grammar)
+    rep = Repertoire.load()
+    t0 = time.perf_counter()
+    llm = LocalLLM(cfg, rep)
+    load_ms = (time.perf_counter() - t0) * 1000
+    print(f'Modelo cargado en {load_ms:.0f} ms · gramática: {"sí" if cfg.use_grammar else "no"}')
     system = build_system_prompt(cfg.persona, rep)
     pseudo = pseudo_tag_re(rep)
     scenarios = json.loads((HERE / 'scenarios.json').read_text(encoding='utf-8'))['scenarios']
@@ -136,7 +144,7 @@ def main(argv=None):
     results = []
     for run in range(args.runs):
         for sc in scenarios:
-            r = run_scenario(client, rep, system, sc, pseudo)
+            r = run_scenario(llm, rep, system, sc, pseudo)
             r['run'] = run
             results.append(r)
             flag = '✓' if r['starts_with_tag'] and not r['invalid_tags'] and not r['pseudo_tags'] else '✗'
@@ -148,9 +156,12 @@ def main(argv=None):
     out_dir = HERE / 'results'
     out_dir.mkdir(exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')
-    out = out_dir / f"{re.sub(r'[^A-Za-z0-9._-]+', '_', cfg.model)}_{stamp}.json"
+    name = Path(cfg.model_path).stem + ('' if cfg.use_grammar else '_nogrammar')
+    out = out_dir / f"{re.sub(r'[^A-Za-z0-9._-]+', '_', name)}_{stamp}.json"
     out.write_text(json.dumps({
-        'model': cfg.model, 'base_url': cfg.base_url, 'temperature': cfg.temperature,
+        'model_file': Path(cfg.model_path).name, 'use_grammar': cfg.use_grammar,
+        'n_gpu_layers': cfg.n_gpu_layers, 'n_ctx': cfg.n_ctx, 'temperature': cfg.temperature,
+        'seed': cfg.seed, 'load_ms': round(load_ms), 'grammar': llm.grammar,
         'runs': args.runs, 'timestamp_utc': stamp, 'system_prompt': system,
         'summary': summary, 'results': results,
     }, indent=2, ensure_ascii=False), encoding='utf-8')

@@ -138,12 +138,13 @@ El código del Notebook 03 sigue escrito para el rol viejo; tiene una nota al in
    (`python -m unittest discover -s tests`).
 2. ~~`classify(text)` + `source`~~ **hecho** en `demo_emotion_detector.py`; falta moverlo a `src/` y unificar
    su `EmotionEvent` con `src/monika/emotion/events.py`.
-3. **LLM local** (en curso, 2026-10-01): adaptador OpenAI-compatible en `src/monika/llm/` (`ChatClient`, filtro
-   `<think>`, `build_system_prompt`, `format_user_message` con el gate 0.65) y banco de evaluación
-   `evals/tag_adherence/` (22 escenarios EN/ES; mide tag inicial, tags válidos, pseudo-tags, cambios de
-   emoción, plausibilidad y latencia). 32 tests en total. Falta instalar ollama, elegir modelos candidatos,
-   correr `python evals/tag_adherence/run.py --model <m> --runs 3` y fijar `model` en `config/llm.json`.
-   Ojo: `/` está al 99%; los modelos van en `/mnt/hdd` (variable `OLLAMA_MODELS`).
+3. **LLM local** (en curso, 2026-10-01). **Decisión: el LLM corre dentro del mismo proceso** con
+   llama-cpp-python (backend Vulkan), **sin servidor ni puertos**, por los 3 pilares del proyecto
+   (seguridad de los datos del usuario, velocidad, calidad). README §4.6. Implementado: `src/monika/llm/`
+   (`LocalLLM`, `ThinkFilter`, `build_system_prompt`, `format_user_message` con el gate 0.65), gramática
+   GBNF de tags (`monika.emotion.build_tag_grammar`, formato garantizado) y `evals/tag_adherence/`
+   (22 escenarios EN/ES, con y sin gramática). Falta compilar llama-cpp-python con Vulkan (requiere el
+   paquete `vulkan-headers`), descargar modelos GGUF a `/mnt/hdd`, evaluar y fijar `model_path`.
 4. El demo (`demo_emotion_detector.py`) sigue mostrando personalidades del asistente (legado, anotado).
 5. Entorno: `~/.venvs/MONIKA` (citado en CLAUDE.md) no existe; hay que recrearlo con
    `onnxruntime transformers numpy pandas matplotlib` para correr el demo o la evaluación con el modelo real.
@@ -158,6 +159,8 @@ El código del Notebook 03 sigue escrito para el rol viejo; tiene una nota al in
 
 ## 8. Reglas del proyecto que aplican
 
+- **Tres pilares (regla principal):** toda decisión se justifica por (1) seguridad de los datos del usuario,
+  (2) velocidad y (3) calidad de respuesta. La latencia se mide, no se supone. Nada de defaults sin justificar.
 - Ningún cambio de interfaz sin documentarlo primero en `README.md`, con fecha y razón.
 - No se hardcodean rutas ni credenciales; todo va en config o en variables de entorno.
 - El sistema base (sin CV) debe funcionar siempre.

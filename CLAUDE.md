@@ -57,14 +57,18 @@ The model, eval and paper numbers below are unchanged; only the module's place i
 `build_emotion_instructions(rep)` (system-prompt block), `EmotionEvent` (common contract). Stdlib only.
 Tests: `python -m unittest discover -s tests` from the repo root.
 
-## Local LLM adapter (src/monika/llm/, README §4.6)
+## Local LLM, in-process (src/monika/llm/, README §4.6)
 
-`ChatClient(LLMConfig.load()).stream(messages)` talks to any OpenAI-compatible server (ollama, llama.cpp
-server, LM Studio) and strips `<think>…</think>` blocks. Config `config/llm.json` (override with
-`MONIKA_LLM_URL`, `MONIKA_LLM_MODEL`, `MONIKA_LLM_CONFIG`); `model` is empty until one is chosen.
-`build_system_prompt(persona, rep)` + `format_user_message(text, user_emotion)` (0.65 gate).
-Tag-adherence eval: `python evals/tag_adherence/run.py --model <name> [--runs 3]` (22 EN/ES scenarios,
-results JSON in `evals/tag_adherence/results/`). Disk note: `/` is ~99% full; store models on `/mnt/hdd`.
+Decision 2026-10-01: the LLM runs **inside the MONIKA process** via llama-cpp-python (Vulkan backend),
+no server and no port. The project rule is the 3 pillars: user-data security, speed, response quality.
+`LocalLLM(LLMConfig.load(), Repertoire.load()).stream(messages)` yields text without `<think>` blocks
+and, with `use_grammar`, constrains sampling with the GBNF from `monika.emotion.build_tag_grammar`
+(guaranteed tag format). Config `config/llm.json` (`model_path` empty until chosen; override
+`MONIKA_LLM_MODEL_PATH`, `MONIKA_LLM_CONFIG`). Prompt: `build_system_prompt(persona, rep)`,
+`format_user_message(text, user_emotion)` (0.65 gate).
+Eval: `~/.venvs/MONIKA/bin/python evals/tag_adherence/run.py --model-path <x.gguf> [--runs 3] [--no-grammar]`.
+Disk: `/` is ~99% full; keep GGUF models on `/mnt/hdd`. Venv `~/.venvs/MONIKA` (Python 3.14) has the
+Módulo A deps; llama-cpp-python must be built with `CMAKE_ARGS="-DGGML_VULKAN=on"`.
 
 ## Módulo A implementation
 
