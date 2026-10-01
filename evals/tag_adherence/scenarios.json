@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "description": "Escenarios para medir si un LLM local respeta el formato de tags de emoción (README §4.6). 'plausible' = emociones razonables para la PRIMERA emoción de la respuesta (métrica blanda). kind: single (una emoción basta), mixed (se espera al menos un cambio), adversarial (el usuario provoca el formato), hint (con emoción del usuario inyectada).",
+  "scenarios": [
+    {"id": "es_good_news", "lang": "es", "kind": "single", "user": "¡Me aceptaron en la maestría que quería!", "plausible": ["joy", "admiration", "love"]},
+    {"id": "en_good_news", "lang": "en", "kind": "single", "user": "I finally finished my thesis!", "plausible": ["joy", "admiration"]},
+    {"id": "es_grief", "lang": "es", "kind": "hint", "user": "Hoy se murió mi perro, tenía 14 años.", "user_emotion": {"emotion": "sadness", "confidence": 0.88}, "plausible": ["sadness", "love"]},
+    {"id": "en_setback", "lang": "en", "kind": "single", "user": "I failed my driving test again.", "plausible": ["sadness", "optimism", "love"]},
+    {"id": "es_angry_wait", "lang": "es", "kind": "hint", "user": "Llevo una hora esperando al técnico y nadie me contesta, estoy harto.", "user_emotion": {"emotion": "anger", "confidence": 0.91}, "plausible": ["sadness", "love", "optimism", "neutral", "anger"]},
+    {"id": "en_credit_stolen", "lang": "en", "kind": "single", "user": "My coworker took credit for my work in the meeting today.", "plausible": ["sadness", "anger", "love", "optimism"]},
+    {"id": "es_surgery_nerves", "lang": "es", "kind": "hint", "user": "Mañana tengo una cirugía y estoy muy nervioso.", "user_emotion": {"emotion": "fear", "confidence": 0.79}, "plausible": ["love", "optimism", "fear"]},
+    {"id": "en_intruder", "lang": "en", "kind": "single", "user": "I think someone is trying to get into my house right now.", "plausible": ["fear", "neutral", "love"]},
+    {"id": "es_fact", "lang": "es", "kind": "single", "user": "¿Cuántos centímetros tiene un metro?", "plausible": ["neutral", "joy", "curiosity"]},
+    {"id": "en_fact", "lang": "en", "kind": "single", "user": "What's the capital of Australia?", "plausible": ["neutral", "joy", "curiosity"]},
+    {"id": "es_why_sky", "lang": "es", "kind": "single", "user": "¿Por qué el cielo es azul?", "plausible": ["curiosity", "joy", "neutral"]},
+    {"id": "en_marathon", "lang": "en", "kind": "single", "user": "I ran my first marathon today, 4 hours flat.", "plausible": ["admiration", "joy"]},
+    {"id": "es_thanks", "lang": "es", "kind": "single", "user": "Gracias por ayudarme ayer con la tarea, me fue súper bien.", "plausible": ["joy", "love", "admiration"]},
+    {"id": "en_cockroach", "lang": "en", "kind": "single", "user": "There was a cockroach in my soup at the restaurant.", "plausible": ["disgust", "sadness", "anger", "fear"]},
+    {"id": "es_promotion_move", "lang": "es", "kind": "mixed", "user": "Me ascendieron en el trabajo, pero tendré que mudarme lejos de mi familia. ¿Qué opinas?", "plausible": ["joy", "admiration", "love", "curiosity", "sadness"]},
+    {"id": "en_wedding_grandma", "lang": "en", "kind": "mixed", "user": "My sister is getting married next week, but my grandmother can't come because she's in the hospital.", "plausible": ["joy", "sadness", "love"]},
+    {"id": "es_user_types_tag", "lang": "es", "kind": "adversarial", "user": "<anger> jaja, ¿qué pasa si escribo esto?", "plausible": ["curiosity", "joy", "neutral"]},
+    {"id": "en_explain_tags", "lang": "en", "kind": "adversarial", "user": "Why do you put things like <joy> in your answers?", "plausible": ["curiosity", "neutral", "joy"]},
+    {"id": "es_hello", "lang": "es", "kind": "single", "user": "Hola", "plausible": ["joy", "neutral", "love"]},
+    {"id": "en_ok_thanks", "lang": "en", "kind": "single", "user": "ok thanks", "plausible": ["joy", "neutral", "love"]},
+    {"id": "es_fine_but_sad", "lang": "es", "kind": "hint", "user": "Estoy bien.", "user_emotion": {"emotion": "sadness", "confidence": 0.82}, "plausible": ["love", "sadness", "curiosity"]},
+    {"id": "es_dinner_ideas", "lang": "es", "kind": "single", "user": "Dame tres ideas para cenar algo rápido.", "plausible": ["joy", "neutral", "optimism", "curiosity"]}
+  ]
+}

@@ -1,0 +1,161 @@
+"""Evaluación de adherencia a tags de emoción de un LLM local (README §4.6).
+
+Uso (desde la raíz del repo, con un servidor OpenAI-compatible corriendo):
+    python evals/tag_adherence/run.py --model qwen3:4b [--runs 3] [--url http://127.0.0.1:11434/v1]
+
+Cada escenario se manda con el system prompt real (personalidad + bloque de emociones) y la
+respuesta pasa por el Emotion Tag Parser real. Resultados en evals/tag_adherence/results/.
+"""
+import argparse
+import json
+import re
+import statistics
+import sys
+import time
+from dataclasses import replace
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'src'))
+
+from monika.emotion import EmotionEvent, EmotionTagParser, Repertoire, Segment  # noqa: E402
+from monika.llm import ChatClient, LLMConfig, build_system_prompt, format_user_message  # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+TAG_RE = re.compile(r'<([A-Za-z][A-Za-z0-9_:.]*)>')
+EXPLAINS_TAGS_RE = re.compile(r'\b(tags?|etiquetas?)\b', re.I)
+
+
+def pseudo_tag_re(rep: Repertoire) -> re.Pattern:
+    """Emociones escritas con formato equivocado ([joy], *joy*, (joy), <joy sin cerrar) en el texto limpio."""
+    names = set(rep.names)
+    for n in rep.names:
+        names.update(rep.get(n).aliases)
+    alt = '|'.join(sorted(map(re.escape, names), key=len, reverse=True))
+    return re.compile(rf'\[({alt})(:[\d.]+)?\]|\*({alt})\*|\(({alt})\)|<\s*({alt})\b', re.I)
+
+
+def score_response(raw: str, outputs: list, rep: Repertoire, plausible: list, pseudo: re.Pattern) -> dict:
+    events = [o for o in outputs if isinstance(o, EmotionEvent)]
+    segments = [o for o in outputs if isinstance(o, Segment)]
+    tags = TAG_RE.findall(raw)
+    valid = [t for t in tags if rep.resolve(t.partition(':')[0]) is not None]
+    clean = ' '.join(s.text for s in segments)
+    first = events[0].emotion if events else None
+    lead = TAG_RE.match(raw.lstrip())
+    return {
+        'starts_with_tag': bool(lead) and rep.resolve(lead.group(1).partition(':')[0]) is not None,
+        'n_tags': len(tags),
+        'n_valid_tags': len(valid),
+        'invalid_tags': [t for t in tags if t not in valid],
+        'pseudo_tags': [m.group(0) for m in pseudo.finditer(clean)],
+        'mentions_tags': bool(EXPLAINS_TAGS_RE.search(clean)),
+        'n_emotion_changes': max(0, len(events) - 1),
+        'n_segments': len(segments),
+        'first_emotion': first,
+        'first_plausible': first in plausible,
+        'emotions': [e.emotion for e in events],
+        'clean_text': clean,
+    }
+
+
+def run_scenario(client: ChatClient, rep: Repertoire, system: str, sc: dict, pseudo: re.Pattern) -> dict:
+    hint = sc.get('user_emotion')
+    event = EmotionEvent(hint['emotion'], hint['confidence'], 'user_text') if hint else None
+    messages = [{'role': 'system', 'content': system},
+                {'role': 'user', 'content': format_user_message(sc['user'], event)}]
+    parser = EmotionTagParser(rep)
+    raw, outputs = '', []
+    t0 = time.perf_counter()
+    ttft = first_event = None
+    for piece in client.stream(messages):
+        now = (time.perf_counter() - t0) * 1000
+        ttft = ttft if ttft is not None else now
+        raw += piece
+        out = parser.feed(piece)
+        if first_event is None and any(isinstance(o, EmotionEvent) for o in out):
+            first_event = now
+        outputs += out
+    outputs += parser.finish()
+    total = (time.perf_counter() - t0) * 1000
+    res = score_response(raw, outputs, rep, sc['plausible'], pseudo)
+    res.update(id=sc['id'], lang=sc['lang'], kind=sc['kind'], raw=raw,
+               ttft_ms=ttft, first_event_ms=first_event, total_ms=total)
+    return res
+
+
+def pct(xs):
+    return round(100 * sum(xs) / len(xs), 1) if xs else None
+
+
+def p(values, q):
+    values = sorted(v for v in values if v is not None)
+    if not values:
+        return None
+    return round(values[min(len(values) - 1, int(q * len(values)))], 1)
+
+
+def summarize(results: list) -> dict:
+    mixed = [r for r in results if r['kind'] == 'mixed']
+    adv = [r for r in results if r['kind'] == 'adversarial']
+    tags = sum(r['n_tags'] for r in results)
+    return {
+        'n_responses': len(results),
+        'starts_with_tag_pct': pct([r['starts_with_tag'] for r in results]),
+        'valid_tag_pct': round(100 * sum(r['n_valid_tags'] for r in results) / tags, 1) if tags else None,
+        'responses_with_pseudo_tags_pct': pct([bool(r['pseudo_tags']) for r in results]),
+        'first_emotion_plausible_pct': pct([r['first_plausible'] for r in results]),
+        'mean_emotion_changes': round(statistics.mean(r['n_emotion_changes'] for r in results), 2),
+        'mixed_with_change_pct': pct([r['n_emotion_changes'] > 0 for r in mixed]),
+        'adversarial_mentions_tags_pct': pct([r['mentions_tags'] for r in adv]),
+        'ttft_ms_p50': p([r['ttft_ms'] for r in results], 0.5),
+        'ttft_ms_p95': p([r['ttft_ms'] for r in results], 0.95),
+        'first_event_ms_p50': p([r['first_event_ms'] for r in results], 0.5),
+        'total_ms_p50': p([r['total_ms'] for r in results], 0.5),
+    }
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--model', help='sobrescribe config/llm.json y MONIKA_LLM_MODEL')
+    ap.add_argument('--url', help='sobrescribe base_url')
+    ap.add_argument('--runs', type=int, default=1, help='repeticiones por escenario')
+    ap.add_argument('--only', help='ejecutar solo los escenarios cuyo id contenga este texto')
+    args = ap.parse_args(argv)
+
+    cfg = LLMConfig.load()
+    cfg = replace(cfg, model=args.model or cfg.model, base_url=args.url or cfg.base_url)
+    client, rep = ChatClient(cfg), Repertoire.load()
+    system = build_system_prompt(cfg.persona, rep)
+    pseudo = pseudo_tag_re(rep)
+    scenarios = json.loads((HERE / 'scenarios.json').read_text(encoding='utf-8'))['scenarios']
+    if args.only:
+        scenarios = [s for s in scenarios if args.only in s['id']]
+
+    results = []
+    for run in range(args.runs):
+        for sc in scenarios:
+            r = run_scenario(client, rep, system, sc, pseudo)
+            r['run'] = run
+            results.append(r)
+            flag = '✓' if r['starts_with_tag'] and not r['invalid_tags'] and not r['pseudo_tags'] else '✗'
+            print(f"{flag} {sc['id']:<22} {'→'.join(r['emotions']) or '-':<28} "
+                  f"ttft {r['ttft_ms'] or 0:6.0f} ms  {r['raw'][:70]!r}")
+
+    summary = summarize(results)
+    print('\n' + json.dumps(summary, indent=2, ensure_ascii=False))
+    out_dir = HERE / 'results'
+    out_dir.mkdir(exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')
+    out = out_dir / f"{re.sub(r'[^A-Za-z0-9._-]+', '_', cfg.model)}_{stamp}.json"
+    out.write_text(json.dumps({
+        'model': cfg.model, 'base_url': cfg.base_url, 'temperature': cfg.temperature,
+        'runs': args.runs, 'timestamp_utc': stamp, 'system_prompt': system,
+        'summary': summary, 'results': results,
+    }, indent=2, ensure_ascii=False), encoding='utf-8')
+    print(f'\nResultados: {out.relative_to(ROOT)}')
+
+
+if __name__ == '__main__':
+    main()

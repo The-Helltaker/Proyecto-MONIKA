@@ -57,6 +57,15 @@ The model, eval and paper numbers below are unchanged; only the module's place i
 `build_emotion_instructions(rep)` (system-prompt block), `EmotionEvent` (common contract). Stdlib only.
 Tests: `python -m unittest discover -s tests` from the repo root.
 
+## Local LLM adapter (src/monika/llm/, README §4.6)
+
+`ChatClient(LLMConfig.load()).stream(messages)` talks to any OpenAI-compatible server (ollama, llama.cpp
+server, LM Studio) and strips `<think>…</think>` blocks. Config `config/llm.json` (override with
+`MONIKA_LLM_URL`, `MONIKA_LLM_MODEL`, `MONIKA_LLM_CONFIG`); `model` is empty until one is chosen.
+`build_system_prompt(persona, rep)` + `format_user_message(text, user_emotion)` (0.65 gate).
+Tag-adherence eval: `python evals/tag_adherence/run.py --model <name> [--runs 3]` (22 EN/ES scenarios,
+results JSON in `evals/tag_adherence/results/`). Disk note: `/` is ~99% full; store models on `/mnt/hdd`.
+
 ## Módulo A implementation
 
 The module exposes a **streaming push/flush interface**:

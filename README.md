@@ -48,6 +48,8 @@ Versión 1.4  ·  Septiembre 2026 (v1.0 Abril 2026)
 
   4.5 Emoción del asistente — Tags inline del LLM
 
+  4.6 Adaptador del LLM local
+
 **5\.** Tool Calling y Herramientas Externas	11
 
 **6\.** Avatar, Modelo 3D y Personalización	12
@@ -536,6 +538,43 @@ Para source = "assistant_tag", confidence es la intensidad del tag.
 ◆  **Origen de los tags:** el parser solo procesa la salida del LLM. Si el usuario escribe algo como `<anger>`, llega al LLM como texto normal y nunca se interpreta como evento.
 
 ◆  **Fallback opcional:** si el LLM no emite ningún tag en todo un turno, el Módulo A puede clasificar el texto generado como respaldo, con su interfaz push/flush original.
+
+## **\> 4.6 Adaptador del LLM local**
+
+**DECISIÓN (2026-10-01).** El sistema habla con el LLM a través de la API **compatible con OpenAI** (`POST /v1/chat/completions` con `stream: true`). La exponen llama.cpp server, ollama y LM Studio, así que el runtime se puede cambiar sin tocar código. El modelo se elige por configuración.
+
+| COMPONENTE | Adaptador LLM |
+| :---- | :---- |
+| **Implementación** | src/monika/llm/client.py — ChatClient.stream(messages) → Iterator\[str\] (solo stdlib) |
+| **Configuración** | config/llm.json (base\_url, model, temperature, max\_tokens); sobrescribible con MONIKA\_LLM\_URL y MONIKA\_LLM\_MODEL |
+| **Input** | Lista de mensajes {role, content} (system \+ historial \+ usuario) |
+| **Output** | Stream de fragmentos de texto → Emotion Tag Parser (4.5) |
+
+**— Armado del prompt (src/monika/llm/prompt.py)**
+
+◆  System prompt = personalidad (texto libre) \+ bloque de emociones generado desde config/emotions.json (4.5).
+
+◆  La emoción del usuario (Módulos A/C) se agrega al mensaje del usuario como `[emoción del usuario: sadness (0.81)]`, solo si pasa el gate de 4.1 (conf ≥ 0.65 y ≠ neutral).
+
+◆  Los mensajes del asistente se guardan en el historial con sus tags (4.5).
+
+**— Bloques de razonamiento**
+
+Algunos modelos (p. ej. los de tipo "thinking") emiten `<think>…</think>` antes de responder. El adaptador elimina esos bloques del stream, aunque lleguen partidos entre tokens, para que no lleguen al parser ni al TTS. Si el servidor manda el razonamiento en un campo aparte (reasoning\_content), se ignora.
+
+**— Evaluación de adherencia a tags (evals/tag\_adherence/)**
+
+Antes de elegir el modelo se mide, con escenarios fijos EN/ES:
+
+◆  tasa de respuestas que empiezan con tag válido y tasa de tags válidos;
+
+◆  tags inventados o con formato incorrecto (`[joy]`, `*joy*`) que se filtrarían al TTS;
+
+◆  cambios de emoción por respuesta (exceso de tags);
+
+◆  si la primera emoción es plausible para el escenario;
+
+◆  latencia: tiempo al primer token y al primer EmotionEvent.
 
 # **// 5\. TOOL CALLING Y HERRAMIENTAS EXTERNAS**
 
