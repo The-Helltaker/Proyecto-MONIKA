@@ -106,13 +106,15 @@ Para `assistant_tag`, `confidence` es la intensidad del tag. El código actual *
   `config/emotions.json`.
 - `1fcbf86`: paper `Modulo A/main.tex` reenfocado a la emoción del usuario. El título ahora es
   "Real-Time Emotion Detection from User Text for Empathetic Avatar Control…". Las cifras no cambian.
-- Diagramas v6 y `module_a_user_emotion.svg`, más este handoff.
+- `fdf9865`: diagramas v6 y `module_a_user_emotion.svg`, más este handoff.
+- Presentación `Documentacion/MONIKA_presentacion_v2.pptx` actualizada.
 
 ## 7. Pendiente
 
 **Documentación**
 - `Documentacion/Arquitectura_Asistente_Holografico_v4.docx`: desactualizado; regenerarlo desde el README.
-- `Documentacion/MONIKA_presentacion.pptx`: en actualización (cifras viejas: XLM-RoBERTa, 76 ms, F1 0.53).
+- `Documentacion/MONIKA_presentacion.pptx`: preentrega original, histórica (cifras viejas). La vigente es
+  `MONIKA_presentacion_v2.pptx` (arquitectura v1.4 y cifras actuales).
 - `Modulo A/03_onnx_export_and_inference.ipynb`: su markdown habla del TTS y de las personalidades del rol
   viejo.
 
