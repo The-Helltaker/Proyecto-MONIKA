@@ -1,0 +1,36 @@
+
+### warmup (texto)  (1er token 0.29 s · total 0.52 s)
+¡Hola! ¿Cómo estás? ¿En qué puedo ayudarte hoy? 😊
+Carga + warmup: 1.9 s · VRAM extra: 4610 MiB · audio soportado: True · flash_attn: True
+
+### IMAGEN: gráfica del proyecto  (1er token 0.95 s · total 3.94 s)
+Esta gráfica es un **gráfico de barras horizontal** que muestra la **distribución de clases** (emociones) después de un proceso de "colapso de clases" en un conjunto de entrenamiento.
+
+**¿Qué muestra?**
+Muestra la cantidad de ejemplos (el "Número de ejemplos" en el conjunto de entrenamiento) para diferentes categorías emocionales (como "neutral", "admiration", "curiosity", "love", etc.). Además, indica el porcentaje que representa cada categoría respecto al total. El título menciona que el "Ratio de desbalance" se redujo de 185:1 a 16:1, lo que sugiere que el proceso de colapso buscó equilibrar las clases.
+
+**¿Cuál es la categoría más grande?**
+La categoría más grande es **"neutral"**, con **12,776 ejemplos**, lo que representa el **29.6%** del total.
+
+### AUDIO ES (20 s, Wikipedia grabada)  (1er token 0.27 s · total 1.09 s)
+Es el artículo de Violeta Parra en Wikipedia. Enciclopedia libre. Violeta Alcara Parra Sandoval, San Fabián de Alicó o San Carlos, Región de Ñuble, Chile. 4 de octubre de 1917. La reina Santiago.
+
+### AUDIO EN (1 s)  (1er token 0.13 s · total 0.16 s)
+Front center
+
+### VIDEO (10 frames, 1 fps)  (1er token 1.16 s · total 5.53 s)
+Basado en la secuencia de imágenes que proporcionaste, el video parece ser una **animación o un montaje visual** que presenta una progresión temática o narrativa.
+
+Aquí tienes un desglose de lo que parece estar sucediendo:
+
+1. **Inicio (Frame 1):** Una pantalla completamente **roja**. Esto podría representar un estado inicial, una advertencia, o simplemente establecer un tono visual fuerte.
+2. **Transición (Frame 2):** La pantalla se vuelve **negra**, y aparece una **silueta roja** de un mapa (que parece ser el estado de **Michigan**). Esto introduce un elemento geográfico o de identidad.
+3. **Desarrollo (Frame 3 y 4):** La silueta de Michigan se mantiene, pero ahora se le superpone **texto** en color rojo: **"NERV"** y el lema **"GOD IS IN HIS HEAVEN ALL'S RIGHT WITH HIM"**. Esto añade un componente de mensaje, fe o identidad específica (posiblemente relacionado con una organización o movimiento).
+4. **Clímax/Final (Frame 5):** El mensaje y la silueta permanecen, pero se añade un **patrón de líneas horizontales rojas** en la parte inferior, lo que podría simbolizar un movimiento, una base, o simplemente ser un elemento de diseño final.
+
+**Conclusión sobre lo que pasa en el video:**
+
+El video
+
+### MONIKA + imagen (persona y tags reales)  (1er token 0.32 s · total 0.79 s)
+<joy:0.9> ¡Me encanta! <joy:0.8> Tiene colores muy vibrantes. <neutral> Es un diseño muy llamativo.
