@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-**MONIKA** is a holographic avatar assistant that runs 100% locally. The repo currently contains **Módulo A**, text emotion detection and the primary module for the class project. Since 2026-09-30 it classifies the **user's** text; the assistant's own emotion comes from inline LLM tags (see below). Future modules (B: lip sync, C: voice emotion) are designed but not yet implemented.
+**MONIKA** is a holographic avatar assistant that runs 100% locally. The repo contains **Módulo A**, text emotion detection and the primary module for the class project. Since **2026-10-16 Módulo A is out of the runtime pipeline**: the LLM perceives the user's emotion itself and reflects it in its reply, and the assistant's own emotion comes from inline LLM tags (see below). Módulo A stays as the class-project/paper artefact. Future module B (lip sync) is designed but not yet implemented; Módulo C (voice emotion) is on hold since 2026-10-01 (see native multimodal input below).
 
 ## Running the demo
 
@@ -26,6 +26,18 @@ The three Jupyter notebooks in `Modulo A/` must be run in order:
 3. **`03_onnx_export_and_inference.ipynb`** — exports the best checkpoint to ONNX FP32, then quantises to INT8; benchmarks latency; writes `onnx/` artefacts and figures fig09–fig11.
 
 All seeds fixed at `SEED = 42`.
+
+## Architecture decision (2026-10-16): Módulo A leaves the pipeline
+
+The LLM perceives the user's emotion (text or voice) and reflects it in its own emotion tags and wording; no
+separate classifier and no user-emotion event. `format_user_message(text, *, lang=None)` no longer injects the user
+emotion. Measured in `evals/user_emotion/run.py` (same 60 scenarios): LLM 92% pooled / 90% test_final vs Módulo A
+68% / 65%. That eval asks for a `<user:class>` tag only as a way to measure (`user_tag_rule` in the script).
+**2026-10-17: the `<user:…>` tag was removed from production** (it was live for one day): no module consumed it,
+the avatar/TTS use the assistant emotion. Re-run of the tag eval without it: plausible 89.4%, mixed-with-change 100%,
+TTFT 49 ms, and a user-typed `<anger>` no longer steers the reply (README §4.5). Note: `classify()` in the Módulo A
+demo can return None on long texts (README §4.1), not fixed.
+The section below is the previous (2026-09-30) decision, kept for context.
 
 ## Architecture decision (2026-09-30): Módulo A → user emotion
 
@@ -65,7 +77,7 @@ no server and no port. The project rule is the 3 pillars: user-data security, sp
 and, with `use_grammar`, constrains sampling with the GBNF from `monika.emotion.build_tag_grammar`
 (guaranteed tag format). Config `config/llm.json` (`model_path` empty until chosen; override
 `MONIKA_LLM_MODEL_PATH`, `MONIKA_LLM_CONFIG`). Prompt: `build_system_prompt(persona, rep)`,
-`format_user_message(text, user_emotion)` (0.65 gate).
+`format_user_message(text, lang=…)` (per-turn language only).
 Eval: `~/.venvs/MONIKA/bin/python evals/tag_adherence/run.py --model-path <x.gguf> [--runs 3] [--no-grammar]`.
 `warmup` (default on) runs a tiny generation at load: Vulkan compiles shaders on first use (~20 s),
 so without it the user's first message would pay that cost.
@@ -79,6 +91,21 @@ Vulkan, no sudo. Recipe: Vulkan-Headers v1.4.357 and SPIRV-Headers vulkan-sdk-1.
 Gotchas: `/mnt/hdd` is **exFAT** (no symlinks), so build dirs must be on `/` (ext4); store GGUF models on
 `/mnt/hdd/models` (`/` is ~98% full), but loading from that HDD is slow (~20 s). Plain `CMAKE_ARGS` did
 not reach the Vulkan subproject; use `--config-settings`. Do not use globbing in zsh (`rm tmp/*` errors when empty).
+
+## Native multimodal input (README §4.7)
+
+Decision 2026-10-01: user voice, images and video go **straight into the LLM** (Gemma 4 E4B native audio ≤30 s,
+image, video as 1 fps frames) instead of separate STT / Módulo C / vision modules. Needs the separate projector
+`mmproj-gemma-4-E4B-it-Q8_0.gguf` (ggml-org, in `/mnt/hdd/models`) via `Gemma4ChatHandler`, and **`flash_attn=True`**
+(without it the vision encoder OOMs on a 2.35 GB allocation). Probe: `evals/multimodal/run.py`.
+In `src/` (2026-10-16): `mmproj_path` + `flash_attn` in `config/llm.json` (env `MONIKA_LLM_MMPROJ_PATH`);
+`user_content(text, images=[...], audio=[...])` from `monika.llm` builds the message (WAV ≤30 s); warmup covers
+text/image/audio (`warmup_by_modality`). Gotcha: llama-cpp-python's `MTMDChatHandler` clears the KV cache on every
+call (+190 ms TTFT), so `LlamaCppBackend._create` sends text-only turns through the plain text handler and clears the KV
+once after a media turn. Tag eval re-run with flash_attn + mmproj: same quality, TTFT p50 59 ms.
+Open: how well the LLM reads emotion from the voice tone (needs real recordings), reply language for voice without `[idioma: …]`, VAD, video in src/.
+Live demo of the whole pipeline: `~/.venvs/MONIKA/bin/python demo_monika.py --model-path <x.gguf> [--mmproj <mmproj.gguf>]`
+(`/imagen <ruta> [texto]`, `/audio <ruta.wav> [texto]` in the chat).
 
 ## Módulo A implementation
 
@@ -98,7 +125,7 @@ The `EmotionDetector` class lives in `demo_emotion_detector.py` (there is no sep
 
 **Personality system (legacy)**: `set_personality(thresholds, logit_bias)` adjusts logits before softmax per-class without retraining. It was built for the distribution shift of classifying assistant-generated text, a role that no longer exists. The demo's personality presets date from that period. Per-class thresholds are **not** applied in production: `detector_config.json` ships `thresholds: {}`. The old `disgust`=0.68 threshold belonged to the English-only baseline.
 
-**User-emotion injection**: Módulo A's emotion is injected into the LLM context only if `confidence ≥ confidence_floor` (0.65) and it is not `neutral` (README §4.1).
+**User-emotion injection (obsolete since 2026-10-16)**: Módulo A's emotion was injected into the LLM context only if `confidence ≥ confidence_floor` (0.65) and it was not `neutral`.
 
 ## Emotion class schema
 

@@ -1,11 +1,12 @@
-"""Armado del prompt (README §4.6): personalidad + bloque de emociones + contexto del usuario."""
+"""Armado del prompt (README §4.6): personalidad + bloque de emociones + idioma del turno.
+
+La emoción del usuario no se inyecta: el LLM la percibe del texto o del audio y la refleja en su
+propia emoción y en lo que dice (README §4.5).
+"""
 from typing import Optional
 
-from ..emotion.events import EmotionEvent
 from ..emotion.prompt import build_emotion_instructions
 from ..emotion.repertoire import Repertoire
-
-CONFIDENCE_FLOOR = 0.65   # mismo gate que el Módulo A (README §4.1)
 
 # Nombre del idioma en la forma en que se le indica al modelo (código ISO 639-1 → nombre).
 LANGUAGE_NAMES = {'es': 'español', 'en': 'English'}
@@ -18,15 +19,8 @@ def build_system_prompt(persona: str, rep: Repertoire) -> str:
     return f'{persona.strip()}\n{LANGUAGE_RULE}\n\n{build_emotion_instructions(rep)}'
 
 
-def format_user_message(text: str, user_emotion: Optional[EmotionEvent] = None,
-                        lang: Optional[str] = None,
-                        floor: float = CONFIDENCE_FLOOR, neutral: str = 'neutral') -> str:
-    """Antepone el contexto del turno: idioma del usuario (p. ej. el que detecta el STT) y su
-    emoción, esta solo si pasa el gate (conf ≥ floor y no neutral)."""
-    lines = []
-    if lang:
-        lines.append(f'[idioma: {LANGUAGE_NAMES.get(lang, lang)}]')
-    if (user_emotion is not None and user_emotion.emotion != neutral
-            and user_emotion.confidence >= floor):
-        lines.append(f'[emoción del usuario: {user_emotion.emotion} ({user_emotion.confidence:.2f})]')
-    return '\n'.join(lines + [text])
+def format_user_message(text: str, *, lang: Optional[str] = None) -> str:
+    """Antepone el idioma del turno (la interfaz o un detector de idioma; con voz, ver README §4.7)."""
+    if not lang:
+        return text
+    return '\n'.join([f'[idioma: {LANGUAGE_NAMES.get(lang, lang)}]'] + ([text] if text else []))

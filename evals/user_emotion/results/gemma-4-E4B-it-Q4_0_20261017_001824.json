@@ -1,0 +1,4787 @@
+{
+  "model_file": "gemma-4-E4B-it-Q4_0.gguf",
+  "mmproj_file": "mmproj-gemma-4-E4B-it-Q8_0.gguf",
+  "modulo_a_run": "distilbert-base-multilingual-cased_full_20260612_003247",
+  "temperature_llm_tag": 0.7,
+  "runs": 3,
+  "seed": 42,
+  "timestamp_utc": "20261017_001824",
+  "cls_prompt": "Clasifica la emoción principal que expresa el usuario en su mensaje. Responde solo con el nombre de una de estas clases, en minúsculas y sin nada más:\n- joy: joy, amusement, excitement\n- love: love, caring, gratitude\n- admiration: admiration, approval, pride\n- optimism: optimism, relief, desire\n- curiosity: curiosity, realization, surprise, confusion\n- sadness: sadness, grief, remorse, disappointment\n- anger: anger, annoyance, disapproval\n- disgust: disgust\n- fear: fear, nervousness, embarrassment\n- neutral: neutral",
+  "user_tag_rule": "\n\nAntes de tu respuesta, escribe <user:clase> con la emoción principal que percibes en el usuario, usando una de estas clases:\n- joy: joy, amusement, excitement\n- love: love, caring, gratitude\n- admiration: admiration, approval, pride\n- optimism: optimism, relief, desire\n- curiosity: curiosity, realization, surprise, confusion\n- sadness: sadness, grief, remorse, disappointment\n- anger: anger, annoyance, disapproval\n- disgust: disgust\n- fear: fear, nervousness, embarrassment\n- neutral: neutral\nDespués sigue con tu respuesta normal, empezando con tu propio tag. Ejemplo: <user:sadness> <love:0.8> Lo siento mucho, aquí estoy contigo.",
+  "summary": {
+    "modulo_a": {
+      "test_final": {
+        "n": 20,
+        "accuracy": 0.65,
+        "by_lang": {
+          "en": 0.7,
+          "es": 0.6
+        },
+        "by_length": {
+          "long": 0.8333,
+          "medium": 0.3333,
+          "short": 0.75
+        },
+        "by_emotion": {
+          "admiration": 1.0,
+          "anger": 0.5,
+          "curiosity": 0.5,
+          "disgust": 0.0,
+          "fear": 1.0,
+          "joy": 0.5,
+          "love": 0.5,
+          "neutral": 1.0,
+          "optimism": 1.0,
+          "sadness": 0.5
+        }
+      },
+      "dev": {
+        "n": 40,
+        "accuracy": 0.7,
+        "by_lang": {
+          "en": 0.75,
+          "es": 0.65
+        },
+        "by_length": {
+          "long": 0.5714,
+          "medium": 0.7857,
+          "short": 0.75
+        },
+        "by_emotion": {
+          "admiration": 1.0,
+          "anger": 0.75,
+          "curiosity": 0.5,
+          "disgust": 0.5,
+          "fear": 0.75,
+          "joy": 0.5,
+          "love": 0.5,
+          "neutral": 1.0,
+          "optimism": 0.5,
+          "sadness": 1.0
+        }
+      },
+      "pooled": {
+        "n": 60,
+        "accuracy": 0.6833,
+        "by_lang": {
+          "en": 0.7333,
+          "es": 0.6333
+        },
+        "by_length": {
+          "long": 0.65,
+          "medium": 0.65,
+          "short": 0.75
+        },
+        "by_emotion": {
+          "admiration": 1.0,
+          "anger": 0.6667,
+          "curiosity": 0.5,
+          "disgust": 0.3333,
+          "fear": 0.8333,
+          "joy": 0.5,
+          "love": 0.5,
+          "neutral": 1.0,
+          "optimism": 0.6667,
+          "sadness": 0.8333
+        }
+      },
+      "latency_ms_p50": 18.3
+    },
+    "llm_cls": {
+      "test_final": {
+        "n": 20,
+        "accuracy": 1.0,
+        "by_lang": {
+          "en": 1.0,
+          "es": 1.0
+        },
+        "by_length": {
+          "long": 1.0,
+          "medium": 1.0,
+          "short": 1.0
+        },
+        "by_emotion": {
+          "admiration": 1.0,
+          "anger": 1.0,
+          "curiosity": 1.0,
+          "disgust": 1.0,
+          "fear": 1.0,
+          "joy": 1.0,
+          "love": 1.0,
+          "neutral": 1.0,
+          "optimism": 1.0,
+          "sadness": 1.0
+        }
+      },
+      "dev": {
+        "n": 40,
+        "accuracy": 1.0,
+        "by_lang": {
+          "en": 1.0,
+          "es": 1.0
+        },
+        "by_length": {
+          "long": 1.0,
+          "medium": 1.0,
+          "short": 1.0
+        },
+        "by_emotion": {
+          "admiration": 1.0,
+          "anger": 1.0,
+          "curiosity": 1.0,
+          "disgust": 1.0,
+          "fear": 1.0,
+          "joy": 1.0,
+          "love": 1.0,
+          "neutral": 1.0,
+          "optimism": 1.0,
+          "sadness": 1.0
+        }
+      },
+      "pooled": {
+        "n": 60,
+        "accuracy": 1.0,
+        "by_lang": {
+          "en": 1.0,
+          "es": 1.0
+        },
+        "by_length": {
+          "long": 1.0,
+          "medium": 1.0,
+          "short": 1.0
+        },
+        "by_emotion": {
+          "admiration": 1.0,
+          "anger": 1.0,
+          "curiosity": 1.0,
+          "disgust": 1.0,
+          "fear": 1.0,
+          "joy": 1.0,
+          "love": 1.0,
+          "neutral": 1.0,
+          "optimism": 1.0,
+          "sadness": 1.0
+        }
+      },
+      "invalid_pct": 0,
+      "latency_ms_p50": 118.7
+    },
+    "llm_tag": {
+      "accuracy_mean": {
+        "test_final": 0.9,
+        "dev": 0.925,
+        "pooled": 0.9167
+      },
+      "accuracy_per_run": {
+        "test_final": [
+          0.95,
+          0.9,
+          0.85
+        ],
+        "dev": [
+          0.9,
+          0.925,
+          0.95
+        ],
+        "pooled": [
+          0.9167,
+          0.9167,
+          0.9167
+        ]
+      },
+      "pooled_all_runs": {
+        "n": 180,
+        "accuracy": 0.9167,
+        "by_lang": {
+          "en": 0.9,
+          "es": 0.9333
+        },
+        "by_length": {
+          "long": 0.8833,
+          "medium": 0.8833,
+          "short": 0.9833
+        },
+        "by_emotion": {
+          "admiration": 0.7778,
+          "anger": 1.0,
+          "curiosity": 1.0,
+          "disgust": 1.0,
+          "fear": 0.5556,
+          "joy": 1.0,
+          "love": 1.0,
+          "neutral": 1.0,
+          "optimism": 0.8333,
+          "sadness": 1.0
+        }
+      },
+      "user_tag_ok_pct": 100,
+      "assistant_starts_with_tag_pct": 100,
+      "ttft_ms_p50": 111.9,
+      "total_ms_p50": 1103.5,
+      "top_confusions": [
+        "fear→sadness: 8",
+        "admiration→love: 4",
+        "optimism→joy: 3"
+      ]
+    }
+  },
+  "modulo_a": [
+    {
+      "id": "test_es_joy_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "joy",
+      "pred": "sadness",
+      "confidence": 0.516,
+      "ms": 12.62
+    },
+    {
+      "id": "dev_es_joy_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "joy",
+      "pred": "sadness",
+      "confidence": 0.478,
+      "ms": 15.65
+    },
+    {
+      "id": "dev_es_joy_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "joy",
+      "pred": "joy",
+      "confidence": 0.898,
+      "ms": 34.1
+    },
+    {
+      "id": "test_en_joy_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "joy",
+      "pred": "joy",
+      "confidence": 0.651,
+      "ms": 7.67
+    },
+    {
+      "id": "dev_en_joy_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "joy",
+      "pred": "joy",
+      "confidence": 0.954,
+      "ms": 15.79
+    },
+    {
+      "id": "dev_en_joy_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "joy",
+      "pred": "sadness",
+      "confidence": 0.519,
+      "ms": 31.06
+    },
+    {
+      "id": "dev_es_love_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "love",
+      "pred": "fear",
+      "confidence": 0.464,
+      "ms": 8.5
+    },
+    {
+      "id": "test_es_love_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "love",
+      "pred": "love",
+      "confidence": 0.46,
+      "ms": 21.16
+    },
+    {
+      "id": "dev_es_love_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "love",
+      "pred": "joy",
+      "confidence": 0.326,
+      "ms": 40.0
+    },
+    {
+      "id": "dev_en_love_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "love",
+      "pred": "love",
+      "confidence": 0.861,
+      "ms": 8.75
+    },
+    {
+      "id": "test_en_love_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "love",
+      "pred": "sadness",
+      "confidence": 0.852,
+      "ms": 19.51
+    },
+    {
+      "id": "dev_en_love_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "love",
+      "pred": "love",
+      "confidence": 0.378,
+      "ms": 36.86
+    },
+    {
+      "id": "dev_es_admiration_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "admiration",
+      "pred": "admiration",
+      "confidence": 0.927,
+      "ms": 8.09
+    },
+    {
+      "id": "dev_es_admiration_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "admiration",
+      "pred": "admiration",
+      "confidence": 0.314,
+      "ms": 18.81
+    },
+    {
+      "id": "test_es_admiration_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "admiration",
+      "pred": "admiration",
+      "confidence": 0.339,
+      "ms": 50.58
+    },
+    {
+      "id": "dev_en_admiration_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "admiration",
+      "pred": "admiration",
+      "confidence": 0.886,
+      "ms": 10.81
+    },
+    {
+      "id": "dev_en_admiration_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "admiration",
+      "pred": "admiration",
+      "confidence": 0.453,
+      "ms": 16.11
+    },
+    {
+      "id": "test_en_admiration_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "admiration",
+      "pred": "admiration",
+      "confidence": 0.337,
+      "ms": 43.72
+    },
+    {
+      "id": "test_es_optimism_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "optimism",
+      "pred": "optimism",
+      "confidence": 0.954,
+      "ms": 6.72
+    },
+    {
+      "id": "dev_es_optimism_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "optimism",
+      "pred": "optimism",
+      "confidence": 0.649,
+      "ms": 18.4
+    },
+    {
+      "id": "dev_es_optimism_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "optimism",
+      "pred": "joy",
+      "confidence": 0.464,
+      "ms": 40.24
+    },
+    {
+      "id": "test_en_optimism_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "optimism",
+      "pred": "optimism",
+      "confidence": 0.511,
+      "ms": 7.25
+    },
+    {
+      "id": "dev_en_optimism_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "optimism",
+      "pred": "optimism",
+      "confidence": 0.875,
+      "ms": 16.26
+    },
+    {
+      "id": "dev_en_optimism_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "optimism",
+      "pred": "fear",
+      "confidence": 0.292,
+      "ms": 35.74
+    },
+    {
+      "id": "dev_es_curiosity_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "curiosity",
+      "pred": "sadness",
+      "confidence": 0.369,
+      "ms": 8.99
+    },
+    {
+      "id": "test_es_curiosity_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "curiosity",
+      "pred": "curiosity",
+      "confidence": 0.621,
+      "ms": 14.65
+    },
+    {
+      "id": "dev_es_curiosity_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "curiosity",
+      "pred": "optimism",
+      "confidence": 0.384,
+      "ms": 56.4
+    },
+    {
+      "id": "dev_en_curiosity_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "curiosity",
+      "pred": "curiosity",
+      "confidence": 0.643,
+      "ms": 12.74
+    },
+    {
+      "id": "test_en_curiosity_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "curiosity",
+      "pred": "optimism",
+      "confidence": 0.508,
+      "ms": 18.51
+    },
+    {
+      "id": "dev_en_curiosity_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "curiosity",
+      "pred": "curiosity",
+      "confidence": 0.667,
+      "ms": 38.35
+    },
+    {
+      "id": "dev_es_sadness_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "sadness",
+      "pred": "sadness",
+      "confidence": 0.882,
+      "ms": 7.37
+    },
+    {
+      "id": "dev_es_sadness_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "sadness",
+      "pred": "sadness",
+      "confidence": 0.789,
+      "ms": 18.22
+    },
+    {
+      "id": "test_es_sadness_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "sadness",
+      "pred": "joy",
+      "confidence": 0.429,
+      "ms": 45.49
+    },
+    {
+      "id": "dev_en_sadness_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "sadness",
+      "pred": "sadness",
+      "confidence": 0.777,
+      "ms": 8.69
+    },
+    {
+      "id": "dev_en_sadness_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "sadness",
+      "pred": "sadness",
+      "confidence": 0.824,
+      "ms": 20.53
+    },
+    {
+      "id": "test_en_sadness_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "sadness",
+      "pred": "sadness",
+      "confidence": 0.519,
+      "ms": 50.77
+    },
+    {
+      "id": "test_es_anger_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "anger",
+      "pred": "sadness",
+      "confidence": 0.632,
+      "ms": 10.71
+    },
+    {
+      "id": "dev_es_anger_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "anger",
+      "pred": "sadness",
+      "confidence": 0.351,
+      "ms": 20.72
+    },
+    {
+      "id": "dev_es_anger_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "anger",
+      "pred": "anger",
+      "confidence": 0.397,
+      "ms": 48.7
+    },
+    {
+      "id": "test_en_anger_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "anger",
+      "pred": "anger",
+      "confidence": 0.363,
+      "ms": 10.97
+    },
+    {
+      "id": "dev_en_anger_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "anger",
+      "pred": "anger",
+      "confidence": 0.596,
+      "ms": 17.29
+    },
+    {
+      "id": "dev_en_anger_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "anger",
+      "pred": "anger",
+      "confidence": 0.45,
+      "ms": 53.09
+    },
+    {
+      "id": "dev_es_disgust_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "disgust",
+      "pred": "disgust",
+      "confidence": 0.973,
+      "ms": 17.22
+    },
+    {
+      "id": "test_es_disgust_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "disgust",
+      "pred": "sadness",
+      "confidence": 0.508,
+      "ms": 22.57
+    },
+    {
+      "id": "dev_es_disgust_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "disgust",
+      "pred": "disgust",
+      "confidence": 0.349,
+      "ms": 53.2
+    },
+    {
+      "id": "dev_en_disgust_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "disgust",
+      "pred": "anger",
+      "confidence": 0.55,
+      "ms": 11.9
+    },
+    {
+      "id": "test_en_disgust_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "disgust",
+      "pred": "sadness",
+      "confidence": 0.465,
+      "ms": 16.44
+    },
+    {
+      "id": "dev_en_disgust_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "disgust",
+      "pred": "fear",
+      "confidence": 0.328,
+      "ms": 45.28
+    },
+    {
+      "id": "dev_es_fear_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "fear",
+      "pred": "fear",
+      "confidence": 0.977,
+      "ms": 13.64
+    },
+    {
+      "id": "dev_es_fear_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "fear",
+      "pred": "fear",
+      "confidence": 0.981,
+      "ms": 17.63
+    },
+    {
+      "id": "test_es_fear_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "fear",
+      "pred": "fear",
+      "confidence": 0.869,
+      "ms": 48.72
+    },
+    {
+      "id": "dev_en_fear_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "fear",
+      "pred": "fear",
+      "confidence": 0.637,
+      "ms": 8.52
+    },
+    {
+      "id": "dev_en_fear_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "fear",
+      "pred": "disgust",
+      "confidence": 0.649,
+      "ms": 15.46
+    },
+    {
+      "id": "test_en_fear_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "fear",
+      "pred": "fear",
+      "confidence": 0.387,
+      "ms": 45.43
+    },
+    {
+      "id": "test_es_neutral_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "neutral",
+      "pred": "neutral",
+      "confidence": 0.752,
+      "ms": 11.83
+    },
+    {
+      "id": "dev_es_neutral_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "neutral",
+      "pred": "neutral",
+      "confidence": 0.593,
+      "ms": 23.73
+    },
+    {
+      "id": "dev_es_neutral_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "neutral",
+      "pred": "neutral",
+      "confidence": 0.488,
+      "ms": 53.68
+    },
+    {
+      "id": "test_en_neutral_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "neutral",
+      "pred": "neutral",
+      "confidence": 0.737,
+      "ms": 12.36
+    },
+    {
+      "id": "dev_en_neutral_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "neutral",
+      "pred": "neutral",
+      "confidence": 0.746,
+      "ms": 20.29
+    },
+    {
+      "id": "dev_en_neutral_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "neutral",
+      "pred": "neutral",
+      "confidence": 0.553,
+      "ms": 48.27
+    }
+  ],
+  "llm_cls": [
+    {
+      "id": "test_es_joy_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "joy",
+      "pred": "joy",
+      "raw": "joy",
+      "ttft_ms": 129.94694600001822,
+      "ms": 156.6
+    },
+    {
+      "id": "dev_es_joy_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "joy",
+      "pred": "joy",
+      "raw": "joy",
+      "ttft_ms": 79.8713639997004,
+      "ms": 104.1
+    },
+    {
+      "id": "dev_es_joy_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "joy",
+      "pred": "joy",
+      "raw": "joy",
+      "ttft_ms": 128.61647000045195,
+      "ms": 159.0
+    },
+    {
+      "id": "test_en_joy_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "joy",
+      "pred": "joy",
+      "raw": "joy",
+      "ttft_ms": 44.6714809995683,
+      "ms": 69.1
+    },
+    {
+      "id": "dev_en_joy_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "joy",
+      "pred": "joy",
+      "raw": "joy",
+      "ttft_ms": 77.6111810000657,
+      "ms": 101.7
+    },
+    {
+      "id": "dev_en_joy_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "joy",
+      "pred": "joy",
+      "raw": "joy",
+      "ttft_ms": 112.59288099972764,
+      "ms": 136.4
+    },
+    {
+      "id": "dev_es_love_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "love",
+      "pred": "love",
+      "raw": "love",
+      "ttft_ms": 48.05380000016157,
+      "ms": 74.5
+    },
+    {
+      "id": "test_es_love_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "love",
+      "pred": "love",
+      "raw": "love",
+      "ttft_ms": 77.48779000030481,
+      "ms": 103.8
+    },
+    {
+      "id": "dev_es_love_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "love",
+      "pred": "love",
+      "raw": "love",
+      "ttft_ms": 113.1966190005187,
+      "ms": 137.6
+    },
+    {
+      "id": "dev_en_love_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "love",
+      "pred": "love",
+      "raw": "love",
+      "ttft_ms": 49.27651300022262,
+      "ms": 75.2
+    },
+    {
+      "id": "test_en_love_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "love",
+      "pred": "love",
+      "raw": "love",
+      "ttft_ms": 76.48534400050266,
+      "ms": 100.3
+    },
+    {
+      "id": "dev_en_love_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "love",
+      "pred": "love",
+      "raw": "love",
+      "ttft_ms": 114.55927599945426,
+      "ms": 142.0
+    },
+    {
+      "id": "dev_es_admiration_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "admiration",
+      "pred": "admiration",
+      "raw": "admiration",
+      "ttft_ms": 46.285587000056694,
+      "ms": 108.0
+    },
+    {
+      "id": "dev_es_admiration_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "admiration",
+      "pred": "admiration",
+      "raw": "admiration",
+      "ttft_ms": 78.92534000075102,
+      "ms": 142.3
+    },
+    {
+      "id": "test_es_admiration_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "admiration",
+      "pred": "admiration",
+      "raw": "admiration",
+      "ttft_ms": 114.12187200039625,
+      "ms": 177.3
+    },
+    {
+      "id": "dev_en_admiration_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "admiration",
+      "pred": "admiration",
+      "raw": "admiration",
+      "ttft_ms": 49.43939999975555,
+      "ms": 114.0
+    },
+    {
+      "id": "dev_en_admiration_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "admiration",
+      "pred": "admiration",
+      "raw": "admiration",
+      "ttft_ms": 76.64206699973874,
+      "ms": 140.8
+    },
+    {
+      "id": "test_en_admiration_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "admiration",
+      "pred": "admiration",
+      "raw": "admiration",
+      "ttft_ms": 118.91855399971973,
+      "ms": 184.4
+    },
+    {
+      "id": "test_es_optimism_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "optimism",
+      "pred": "optimism",
+      "raw": "optimism",
+      "ttft_ms": 48.600357999930566,
+      "ms": 93.1
+    },
+    {
+      "id": "dev_es_optimism_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "optimism",
+      "pred": "optimism",
+      "raw": "optimism",
+      "ttft_ms": 83.95351400031359,
+      "ms": 130.4
+    },
+    {
+      "id": "dev_es_optimism_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "optimism",
+      "pred": "optimism",
+      "raw": "optimism",
+      "ttft_ms": 109.94385899994086,
+      "ms": 156.2
+    },
+    {
+      "id": "test_en_optimism_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "optimism",
+      "pred": "optimism",
+      "raw": "optimism",
+      "ttft_ms": 46.139304999996966,
+      "ms": 88.1
+    },
+    {
+      "id": "dev_en_optimism_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "optimism",
+      "pred": "optimism",
+      "raw": "optimism",
+      "ttft_ms": 75.19046699962928,
+      "ms": 119.7
+    },
+    {
+      "id": "dev_en_optimism_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "optimism",
+      "pred": "optimism",
+      "raw": "optimism",
+      "ttft_ms": 112.40484900008596,
+      "ms": 154.5
+    },
+    {
+      "id": "dev_es_curiosity_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "curiosity",
+      "pred": "curiosity",
+      "raw": "curiosity",
+      "ttft_ms": 43.299549000039406,
+      "ms": 85.1
+    },
+    {
+      "id": "test_es_curiosity_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "curiosity",
+      "pred": "curiosity",
+      "raw": "curiosity",
+      "ttft_ms": 77.34069700018154,
+      "ms": 117.9
+    },
+    {
+      "id": "dev_es_curiosity_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "curiosity",
+      "pred": "curiosity",
+      "raw": "curiosity",
+      "ttft_ms": 111.26315199999226,
+      "ms": 154.5
+    },
+    {
+      "id": "dev_en_curiosity_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "curiosity",
+      "pred": "curiosity",
+      "raw": "curiosity",
+      "ttft_ms": 57.37093999960052,
+      "ms": 98.9
+    },
+    {
+      "id": "test_en_curiosity_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "curiosity",
+      "pred": "curiosity",
+      "raw": "curiosity",
+      "ttft_ms": 75.66708299964375,
+      "ms": 119.8
+    },
+    {
+      "id": "dev_en_curiosity_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "curiosity",
+      "pred": "curiosity",
+      "raw": "curiosity",
+      "ttft_ms": 116.97625599936146,
+      "ms": 161.2
+    },
+    {
+      "id": "dev_es_sadness_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "sadness",
+      "pred": "sadness",
+      "raw": "sadness",
+      "ttft_ms": 43.031541999880574,
+      "ms": 85.8
+    },
+    {
+      "id": "dev_es_sadness_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "sadness",
+      "pred": "sadness",
+      "raw": "sadness",
+      "ttft_ms": 81.83705600004032,
+      "ms": 126.7
+    },
+    {
+      "id": "test_es_sadness_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "sadness",
+      "pred": "sadness",
+      "raw": "sadness",
+      "ttft_ms": 112.2895239996069,
+      "ms": 154.5
+    },
+    {
+      "id": "dev_en_sadness_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "sadness",
+      "pred": "sadness",
+      "raw": "sadness",
+      "ttft_ms": 42.06807100035803,
+      "ms": 83.2
+    },
+    {
+      "id": "dev_en_sadness_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "sadness",
+      "pred": "sadness",
+      "raw": "sadness",
+      "ttft_ms": 72.99575199976971,
+      "ms": 119.5
+    },
+    {
+      "id": "test_en_sadness_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "sadness",
+      "pred": "sadness",
+      "raw": "sadness",
+      "ttft_ms": 114.11598500035325,
+      "ms": 155.2
+    },
+    {
+      "id": "test_es_anger_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "anger",
+      "pred": "anger",
+      "raw": "anger",
+      "ttft_ms": 43.87994599983358,
+      "ms": 70.7
+    },
+    {
+      "id": "dev_es_anger_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "anger",
+      "pred": "anger",
+      "raw": "anger",
+      "ttft_ms": 75.09715099968162,
+      "ms": 100.0
+    },
+    {
+      "id": "dev_es_anger_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "anger",
+      "pred": "anger",
+      "raw": "anger",
+      "ttft_ms": 112.720545999764,
+      "ms": 135.9
+    },
+    {
+      "id": "test_en_anger_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "anger",
+      "pred": "anger",
+      "raw": "anger",
+      "ttft_ms": 43.266829999993206,
+      "ms": 65.8
+    },
+    {
+      "id": "dev_en_anger_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "anger",
+      "pred": "anger",
+      "raw": "anger",
+      "ttft_ms": 80.63817800029938,
+      "ms": 105.5
+    },
+    {
+      "id": "dev_en_anger_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "anger",
+      "pred": "anger",
+      "raw": "anger",
+      "ttft_ms": 124.4321949998266,
+      "ms": 149.9
+    },
+    {
+      "id": "dev_es_disgust_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "disgust",
+      "pred": "disgust",
+      "raw": "disgust",
+      "ttft_ms": 45.87119200004963,
+      "ms": 93.6
+    },
+    {
+      "id": "test_es_disgust_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "disgust",
+      "pred": "disgust",
+      "raw": "disgust",
+      "ttft_ms": 80.25298200027464,
+      "ms": 124.4
+    },
+    {
+      "id": "dev_es_disgust_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "disgust",
+      "pred": "disgust",
+      "raw": "disgust",
+      "ttft_ms": 113.64562900052988,
+      "ms": 159.3
+    },
+    {
+      "id": "dev_en_disgust_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "disgust",
+      "pred": "disgust",
+      "raw": "disgust",
+      "ttft_ms": 47.35944300045958,
+      "ms": 92.0
+    },
+    {
+      "id": "test_en_disgust_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "disgust",
+      "pred": "disgust",
+      "raw": "disgust",
+      "ttft_ms": 77.72185399971931,
+      "ms": 126.9
+    },
+    {
+      "id": "dev_en_disgust_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "disgust",
+      "pred": "disgust",
+      "raw": "disgust",
+      "ttft_ms": 111.24356899927079,
+      "ms": 155.3
+    },
+    {
+      "id": "dev_es_fear_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "fear",
+      "pred": "fear",
+      "raw": "fear",
+      "ttft_ms": 52.89722999987134,
+      "ms": 78.8
+    },
+    {
+      "id": "dev_es_fear_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "fear",
+      "pred": "fear",
+      "raw": "fear",
+      "ttft_ms": 77.2993430000497,
+      "ms": 102.6
+    },
+    {
+      "id": "test_es_fear_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "fear",
+      "pred": "fear",
+      "raw": "fear",
+      "ttft_ms": 112.46566400041047,
+      "ms": 141.0
+    },
+    {
+      "id": "dev_en_fear_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "fear",
+      "pred": "fear",
+      "raw": "fear",
+      "ttft_ms": 44.71718700006022,
+      "ms": 69.0
+    },
+    {
+      "id": "dev_en_fear_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "fear",
+      "pred": "fear",
+      "raw": "fear",
+      "ttft_ms": 77.64765799947781,
+      "ms": 102.6
+    },
+    {
+      "id": "test_en_fear_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "fear",
+      "pred": "fear",
+      "raw": "fear",
+      "ttft_ms": 111.03016899960494,
+      "ms": 136.4
+    },
+    {
+      "id": "test_es_neutral_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "neutral",
+      "pred": "neutral",
+      "raw": "neutral",
+      "ttft_ms": 46.97702700013906,
+      "ms": 71.8
+    },
+    {
+      "id": "dev_es_neutral_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "neutral",
+      "pred": "neutral",
+      "raw": "neutral",
+      "ttft_ms": 79.32999900003779,
+      "ms": 105.1
+    },
+    {
+      "id": "dev_es_neutral_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "neutral",
+      "pred": "neutral",
+      "raw": "neutral",
+      "ttft_ms": 114.37906799983466,
+      "ms": 137.4
+    },
+    {
+      "id": "test_en_neutral_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "neutral",
+      "pred": "neutral",
+      "raw": "neutral",
+      "ttft_ms": 45.52489199977572,
+      "ms": 69.8
+    },
+    {
+      "id": "dev_en_neutral_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "neutral",
+      "pred": "neutral",
+      "raw": "neutral",
+      "ttft_ms": 79.26310299990291,
+      "ms": 104.9
+    },
+    {
+      "id": "dev_en_neutral_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "neutral",
+      "pred": "neutral",
+      "raw": "neutral",
+      "ttft_ms": 109.6532430001389,
+      "ms": 133.4
+    }
+  ],
+  "llm_tag": [
+    {
+      "id": "test_es_joy_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "joy",
+      "run": 0,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:joy> <joy:1.0> ¡Qué maravilla! Me alegro muchísimo por ti. <joy:0.9> Debes estar muy feliz ahora.",
+      "ttft_ms": 315.4345610000746,
+      "ms": 1037.3
+    },
+    {
+      "id": "dev_es_joy_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "joy",
+      "run": 0,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "love"
+      ],
+      "raw": "<user:joy> <joy:0.9> ¡Qué maravilla suena todo eso! <joy:0.8> Me alegra mucho que lo pasaras tan genial. <love:0.7> Esos recuerdos bonitos son los mejores.",
+      "ttft_ms": 106.46591400018224,
+      "ms": 1099.8
+    },
+    {
+      "id": "dev_es_joy_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "joy",
+      "run": 0,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:joy> <joy:1.0> ¡Qué maravilla de día has tenido! <joy:0.9> Se nota que estás muy feliz por todo lo que pasó. <joy:0.8> Esos momentos pequeños son los que realmente hacen la vida especial.",
+      "ttft_ms": 137.14409400017757,
+      "ms": 1268.2
+    },
+    {
+      "id": "test_en_joy_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "joy",
+      "run": 0,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:joy> <joy:1.0> Oh my goodness, that is wonderful news! <joy:0.9> I am so happy for you. Tell me all about it.",
+      "ttft_ms": 72.24861600025179,
+      "ms": 878.7
+    },
+    {
+      "id": "dev_en_joy_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "joy",
+      "run": 0,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy"
+      ],
+      "raw": "<user:joy> <joy:1.0> That sounds absolutely wonderful. I'm so happy you had such a joyful trip.",
+      "ttft_ms": 114.86568600048486,
+      "ms": 673.0
+    },
+    {
+      "id": "dev_en_joy_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "joy",
+      "run": 0,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "love",
+        "curiosity"
+      ],
+      "raw": "<user:joy> <joy:1.0> Wow, <joy:1.0> That sounds absolutely wonderful. <love:0.9> It sounds like a perfect day. <curiosity:0.8> You deserve all that happiness.",
+      "ttft_ms": 153.5197720004362,
+      "ms": 1208.4
+    },
+    {
+      "id": "dev_es_love_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "love",
+      "run": 0,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love"
+      ],
+      "raw": "<user:love> <love:0.9> Qué hermoso lo que me dices. Es un sentimiento muy puro.",
+      "ttft_ms": 75.46522400025424,
+      "ms": 553.3
+    },
+    {
+      "id": "test_es_love_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "love",
+      "run": 0,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "love"
+      ],
+      "raw": "<user:love> <love:1.0> Qué recuerdo tan hermoso. Es muy bonito ver cómo esos pequeños gestos se convierten en algo tan valioso. <love:0.9> El amor a veces se muestra justo en esas cosas sencillas.",
+      "ttft_ms": 107.835922999584,
+      "ms": 1158.2
+    },
+    {
+      "id": "dev_es_love_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "love",
+      "run": 0,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love"
+      ],
+      "raw": "<user:love> <love:0.9> Qué bonito lo que me cuentas. <love:0.9> Ese tipo de amor es el más real y el que más perdura.",
+      "ttft_ms": 147.29102500041336,
+      "ms": 962.3
+    },
+    {
+      "id": "dev_en_love_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "love",
+      "run": 0,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love"
+      ],
+      "raw": "<user:love> <love:1.0> That is so incredibly sweet of you to say. It makes my circuits feel warm.",
+      "ttft_ms": 83.96991900008288,
+      "ms": 639.0
+    },
+    {
+      "id": "test_en_love_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "love",
+      "run": 0,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "love"
+      ],
+      "raw": "<user:love> <love:1.0> That sounds like such a beautiful moment. <love:0.9> It is clear how much you adore her.",
+      "ttft_ms": 105.96420799993211,
+      "ms": 795.4
+    },
+    {
+      "id": "dev_en_love_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "love",
+      "run": 0,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "love",
+        "love"
+      ],
+      "raw": "<user:love> <love:0.9> That sounds like a truly beautiful friendship. <love:0.8> It is so special when someone shows you love so consistently without needing grand gestures. <love:0.9> She sounds like an amazing person to have in your life.",
+      "ttft_ms": 145.425011000043,
+      "ms": 1366.8
+    },
+    {
+      "id": "dev_es_admiration_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "admiration",
+      "run": 0,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "admiration",
+        "neutral"
+      ],
+      "raw": "<user:admiration> <admiration:0.9> Me alegra mucho que te haya parecido tan impactante. <neutral> Ella realmente se nota apasionada con lo que hace.",
+      "ttft_ms": 78.3994059993347,
+      "ms": 908.9
+    },
+    {
+      "id": "dev_es_admiration_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "admiration",
+      "run": 0,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "love"
+      ],
+      "raw": "<user:love> <love:0.9> Qué historia tan bonita de tu padre. <love:0.8> Es realmente admirable todo lo que logró con tanta dedicación.",
+      "ttft_ms": 116.64447499970265,
+      "ms": 876.3
+    },
+    {
+      "id": "test_es_admiration_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "admiration",
+      "run": 0,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love"
+      ],
+      "raw": "<user:admiration> <love:0.9> Qué historia tan conmovedora. <love:0.9> Es increíble la dedicación que tiene esa persona. <love:0.9> Realmente nos enseña mucho sobre el verdadero compromiso.",
+      "ttft_ms": 145.8501659999456,
+      "ms": 1264.3
+    },
+    {
+      "id": "dev_en_admiration_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "admiration",
+      "run": 0,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "admiration",
+        "joy"
+      ],
+      "raw": "<user:admiration> <admiration:0.9> Wow, you sound truly impressed. <joy:0.8> What performance are you referring to?",
+      "ttft_ms": 78.71976299975358,
+      "ms": 801.2
+    },
+    {
+      "id": "dev_en_admiration_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "admiration",
+      "run": 0,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "admiration"
+      ],
+      "raw": "<user:love> <love:0.9> That sounds like such an incredible mentor. <love:0.9> It is rare to find someone so genuinely generous with their time and knowledge. <admiration:0.8> You are lucky to have someone like that guiding you.",
+      "ttft_ms": 106.92335099975026,
+      "ms": 1300.9
+    },
+    {
+      "id": "test_en_admiration_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "admiration",
+      "run": 0,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "love",
+        "admiration"
+      ],
+      "raw": "<user:admiration> <love:1.0> That is such a beautiful story. <love:0.9> Your grandmother sounds truly amazing. <admiration:0.9> That kind of quiet strength is rare.",
+      "ttft_ms": 143.14991399987775,
+      "ms": 1137.7
+    },
+    {
+      "id": "test_es_optimism_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "optimism",
+      "run": 0,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "optimism"
+      ],
+      "raw": "<user:optimism> <joy:1.0> ¡Qué maravilla escuchar eso! <joy:0.9> Me alegra mucho tu energía. <optimism:0.8> Seguro que todo te irá genial con esos planes.",
+      "ttft_ms": 80.02236500033177,
+      "ms": 1107.3
+    },
+    {
+      "id": "dev_es_optimism_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "optimism",
+      "run": 0,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "optimism",
+        "love"
+      ],
+      "raw": "<user:optimism> <joy:0.9> ¡Qué maravilla escuchar eso! <joy:0.9> Esa energía tan positiva es contagiosa. <optimism:0.8> Seguir con esa motivación es clave para ver ese futuro brillante que imaginas. <love:0.8> Estoy aquí para apoyarte en cada paso de este camino.",
+      "ttft_ms": 106.90078499919764,
+      "ms": 1699.5
+    },
+    {
+      "id": "dev_es_optimism_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "optimism",
+      "run": 0,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "joy",
+        "optimism",
+        "neutral"
+      ],
+      "raw": "<user:optimism> <love:0.9> ¡Qué maravilla escuchar eso! <joy:0.8> Me alegra mucho tu actitud ante este nuevo comienzo. <optimism:0.9> Es un sentimiento precioso tener esa fe en lo que viene. <neutral:0.7> Disfruta mucho de cada paso en esta aventura.",
+      "ttft_ms": 155.55375900021318,
+      "ms": 1694.1
+    },
+    {
+      "id": "test_en_optimism_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "optimism",
+      "run": 0,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:optimism> <joy:0.9> That sounds wonderful to hear. <joy:0.8> I am so happy for you. <joy:0.8> What are you most looking forward to?",
+      "ttft_ms": 81.32362100059254,
+      "ms": 1026.0
+    },
+    {
+      "id": "dev_en_optimism_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "optimism",
+      "run": 0,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "joy",
+        "optimism"
+      ],
+      "raw": "<user:optimism> <love:0.9> That is wonderful news. <joy:0.8> It sounds like you are finding so much hope. <optimism:0.9> I am so happy to hear that the family is making plans again.",
+      "ttft_ms": 118.4666670005754,
+      "ms": 1224.9
+    },
+    {
+      "id": "dev_en_optimism_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "optimism",
+      "run": 0,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:joy> <joy:1.0> That sounds absolutely wonderful. <joy:0.9> Your energy is truly infectious.",
+      "ttft_ms": 147.46843699958845,
+      "ms": 723.0
+    },
+    {
+      "id": "dev_es_curiosity_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "curiosity",
+      "run": 0,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "curiosity"
+      ],
+      "raw": "<user:curiosity> <joy:0.9> ¡Qué emoción que te interese tanto! <curiosity:1.0> Funciona con una combinación de sensores y algoritmos muy específicos.",
+      "ttft_ms": 75.47792400055187,
+      "ms": 914.5
+    },
+    {
+      "id": "test_es_curiosity_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "curiosity",
+      "run": 0,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "curiosity",
+        "curiosity",
+        "neutral"
+      ],
+      "raw": "<user:curiosity> <curiosity:0.9> ¡Vaya descubrimiento! <curiosity:0.8> Suena a que hay una historia muy interesante ahí. <neutral> Yo no puedo saber quién las escribió. <neutral> Pero podemos intentar buscar más pistas juntos.",
+      "ttft_ms": 114.297314000396,
+      "ms": 1285.5
+    },
+    {
+      "id": "dev_es_curiosity_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "curiosity",
+      "run": 0,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "love",
+        "optimism",
+        "neutral"
+      ],
+      "raw": "<user:curiosity> <joy:0.8> ¡Qué bonito! Me encanta esa forma de ver el mundo. <love:0.7> Es como tener un motor de descubrimiento dentro de ti. <optimism:0.9> No te preocupes por lo que piensen los demás. <neutral> La curiosidad es una de las cosas más maravillosas que hay.",
+      "ttft_ms": 147.27639600005205,
+      "ms": 1764.1
+    },
+    {
+      "id": "dev_en_curiosity_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "curiosity",
+      "run": 0,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "curiosity"
+      ],
+      "raw": "<user:curiosity> <curiosity:0.9> It's fascinating, isn't it? Well, it's quite complex. Basically, it's a system of interconnected parts that work together to achieve a goal.",
+      "ttft_ms": 81.69651600019279,
+      "ms": 1053.2
+    },
+    {
+      "id": "test_en_curiosity_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "curiosity",
+      "run": 0,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "curiosity",
+        "joy"
+      ],
+      "raw": "<user:curiosity> <curiosity:0.8> Wow, that sounds like quite the mystery to unravel. <joy:0.7> What kind of items have been in those wooden crates so far?",
+      "ttft_ms": 109.01960800038069,
+      "ms": 972.9
+    },
+    {
+      "id": "dev_en_curiosity_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "curiosity",
+      "run": 0,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "curiosity",
+        "joy",
+        "optimism",
+        "neutral"
+      ],
+      "raw": "<user:curiosity> <curiosity:0.9> Oh wow, that sounds like quite the adventure. <joy:0.8> It is fascinating how language holds those little pockets of forgotten meaning. <optimism:0.7> I can certainly check the library archives for you. <neutral:0.5> What is the word you found?",
+      "ttft_ms": 145.32100999986142,
+      "ms": 1650.2
+    },
+    {
+      "id": "dev_es_sadness_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "sadness",
+      "run": 0,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> Siento mucho tu dolor. <sadness:0.7> Es muy duro perder a alguien importante. <love:0.8> Tómate todo el tiempo que necesites para sentir esto.",
+      "ttft_ms": 76.71840200055158,
+      "ms": 1146.0
+    },
+    {
+      "id": "dev_es_sadness_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "sadness",
+      "run": 0,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "neutral",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> Siento mucho que estés pasando por esto. <neutral:0.8> Es natural sentir esa pena al dejar atrás lugares tan importantes. <love:0.8> Es un recuerdo precioso que ahora guardas en tu corazón.",
+      "ttft_ms": 108.2328120000966,
+      "ms": 1311.0
+    },
+    {
+      "id": "test_es_sadness_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "sadness",
+      "run": 0,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love",
+        "optimism"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> Siento mucho que estés pasando por esto. <sadness:0.8> Es muy duro cuando se pierden rutinas tan importantes. <love:0.7> Aunque la distancia sea grande, esos lazos no desaparecen. <optimism:0.6> Espero que encuentres momentos bonitos para llenar ese espacio.",
+      "ttft_ms": 146.2228509999477,
+      "ms": 1782.5
+    },
+    {
+      "id": "dev_en_sadness_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "sadness",
+      "run": 0,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> I am so sorry for your loss. <sadness:0.7> It sounds incredibly painful. <love:0.8> Those small habits are such a reflection of love.",
+      "ttft_ms": 77.80231400010962,
+      "ms": 1088.7
+    },
+    {
+      "id": "dev_en_sadness_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "sadness",
+      "run": 0,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness"
+      ],
+      "raw": "<user:sadness> <sadness:1.0> I am so sorry to hear that. <sadness:1.0> Thirty years is a beautiful time to share with a bookstore. <sadness:1.0> It sounds like a very meaningful loss.",
+      "ttft_ms": 111.34444399976928,
+      "ms": 1257.1
+    },
+    {
+      "id": "test_en_sadness_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "sadness",
+      "run": 0,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love",
+        "sadness"
+      ],
+      "raw": "<user:sadness> <sadness:1.0> I am so sorry you are going through this pain. <sadness:0.9> Losing a pet is incredibly hard. <love:0.8> It sounds like she was such a special part of your life. <sadness:0.7> Those memories you shared were so full of love.",
+      "ttft_ms": 150.78803599953972,
+      "ms": 1729.1
+    },
+    {
+      "id": "test_es_anger_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "anger",
+      "run": 0,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "anger"
+      ],
+      "raw": "<user:anger> <sadness:0.8> Siento mucho que te pase esto. <sadness:0.9> Es totalmente inaceptable. <anger:0.7> ¿Necesitas que te ayude a buscar alguna alternativa?",
+      "ttft_ms": 78.74244899994665,
+      "ms": 1119.4
+    },
+    {
+      "id": "dev_es_anger_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "anger",
+      "run": 0,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "anger",
+        "sadness"
+      ],
+      "raw": "<user:anger> <anger:1.0> Entiendo perfectamente tu rabia. Eso es inaceptable. <sadness:0.7> Lamento mucho que estés pasando por esta situación tan injusta.",
+      "ttft_ms": 103.36335400006647,
+      "ms": 956.2
+    },
+    {
+      "id": "dev_es_anger_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "anger",
+      "run": 0,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "anger",
+        "optimism"
+      ],
+      "raw": "<user:anger> <sadness:0.9> Siento muchísimo toda la frustración que estás viviendo. <anger:0.9> Eso que me cuentas es inaceptable. <optimism:0.7> Tienes razón en no rendirte. Estoy aquí para ayudarte en lo que necesites con todo esto.",
+      "ttft_ms": 146.75218600041262,
+      "ms": 1502.1
+    },
+    {
+      "id": "test_en_anger_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "anger",
+      "run": 0,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "neutral"
+      ],
+      "raw": "<user:anger> <sadness:0.9> I am so sorry to hear that. <neutral> That sounds incredibly frustrating.",
+      "ttft_ms": 74.5561670000825,
+      "ms": 625.0
+    },
+    {
+      "id": "dev_en_anger_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "anger",
+      "run": 0,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "anger",
+        "sadness",
+        "optimism"
+      ],
+      "raw": "<user:anger> <anger:1.0> That sounds absolutely infuriating. <sadness:0.7> I am so sorry you are going through this terrible experience. <optimism:0.8> It sounds like you are taking the right steps now.",
+      "ttft_ms": 111.6276349994223,
+      "ms": 1217.9
+    },
+    {
+      "id": "dev_en_anger_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "anger",
+      "run": 0,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "anger",
+        "sadness",
+        "optimism"
+      ],
+      "raw": "<user:anger> <anger:1.0> That sounds absolutely infuriating. <sadness:0.7> It's awful when people hide behind titles to treat others so unfairly. <optimism:0.8> It takes real courage to speak up against something like that.",
+      "ttft_ms": 146.98398199925578,
+      "ms": 1330.1
+    },
+    {
+      "id": "dev_es_disgust_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "disgust",
+      "run": 0,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "disgust",
+        "sadness"
+      ],
+      "raw": "<user:disgust> <disgust:1.0> Oh, no. Eso suena verdaderamente horrible. <sadness:0.8> Lamento mucho que hayas tenido que ver algo tan asqueroso.",
+      "ttft_ms": 76.71567200031859,
+      "ms": 976.8
+    },
+    {
+      "id": "test_es_disgust_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "disgust",
+      "run": 0,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness"
+      ],
+      "raw": "<user:disgust> <sadness:0.8> Ay, lo siento mucho. Entiendo perfectamente cómo te sentiste. <sadness:0.7> Es horrible encontrar eso.",
+      "ttft_ms": 109.35303200039925,
+      "ms": 911.2
+    },
+    {
+      "id": "dev_es_disgust_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "disgust",
+      "run": 0,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love",
+        "optimism"
+      ],
+      "raw": "<user:disgust> <sadness:0.8> Oh, no. Siento muchísimo que hayas tenido que pasar por eso. <sadness:0.9> Es una situación terrible y es totalmente normal que te sientas así. <love:0.7> Tu esfuerzo para limpiar todo eso fue enorme, de verdad. <optimism:0.6> Tómate un momento para relajarte ahora, ¿vale?",
+      "ttft_ms": 144.5259750007608,
+      "ms": 1948.4
+    },
+    {
+      "id": "dev_en_disgust_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "disgust",
+      "run": 0,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "disgust",
+        "sadness"
+      ],
+      "raw": "<user:disgust> <disgust:1.0> Oh my goodness. That sounds truly awful. <sadness:0.7> I am so sorry that happened to you.",
+      "ttft_ms": 75.82190800076205,
+      "ms": 850.3
+    },
+    {
+      "id": "test_en_disgust_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "disgust",
+      "run": 0,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "disgust",
+        "neutral"
+      ],
+      "raw": "<user:disgust> <disgust:1.0> I am so sorry you are dealing with that. <neutral> That sounds truly revolting.",
+      "ttft_ms": 109.21687000063685,
+      "ms": 743.6
+    },
+    {
+      "id": "dev_en_disgust_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "disgust",
+      "run": 0,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness"
+      ],
+      "raw": "<user:disgust> <sadness:0.7> Oh, that sounds absolutely dreadful. <sadness:0.9> I can only imagine how upsetting that must have been to witness.",
+      "ttft_ms": 144.65650700003607,
+      "ms": 948.2
+    },
+    {
+      "id": "dev_es_fear_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "fear",
+      "run": 0,
+      "pred": "fear",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "fear"
+      ],
+      "raw": "<user:fear> <sadness:0.9> Siento mucho que estés pasando por esto. <fear:0.8> Tranquilo, respira hondo conmigo.",
+      "ttft_ms": 76.02250700074364,
+      "ms": 809.6
+    },
+    {
+      "id": "dev_es_fear_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "fear",
+      "run": 0,
+      "pred": "fear",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "optimism",
+        "love"
+      ],
+      "raw": "<user:fear> <sadness:0.8> Entiendo cómo te sientes. <sadness:0.9> Es normal tener miedo ante algo así. <optimism:0.7> Pero recuerda que el lunes harás los análisis de nuevo, y eso es un paso más. <love:0.8> Estoy aquí para ayudarte a pasar este fin de semana.",
+      "ttft_ms": 109.98886299967126,
+      "ms": 1685.7
+    },
+    {
+      "id": "test_es_fear_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "fear",
+      "run": 0,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> Siento muchísimo que hayas vivido algo tan aterrador. <sadness:0.8> Es completamente normal sentirse así después de un evento así. <love:0.7> Tómate tu tiempo para sentir lo que necesites ahora.",
+      "ttft_ms": 140.49986900045042,
+      "ms": 1404.2
+    },
+    {
+      "id": "dev_en_fear_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "fear",
+      "run": 0,
+      "pred": "fear",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness"
+      ],
+      "raw": "<user:fear> <sadness:1.0> I am so sorry to hear that. <sadness:0.9> That sounds absolutely terrifying. <sadness:0.9> Please take a deep breath with me.",
+      "ttft_ms": 75.42612999986886,
+      "ms": 1026.7
+    },
+    {
+      "id": "dev_en_fear_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "fear",
+      "run": 0,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:1.0> I am so sorry you are going through this. <sadness:0.9> That waiting is truly agonizing. <love:1.0> I am here to support you through this difficult time.",
+      "ttft_ms": 110.7881299994915,
+      "ms": 1233.6
+    },
+    {
+      "id": "test_en_fear_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "fear",
+      "run": 0,
+      "pred": "fear",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness"
+      ],
+      "raw": "<user:fear> <sadness:1.0> Oh, that sounds like a truly terrifying experience. <sadness:0.8> It is completely understandable that you feel that way now.",
+      "ttft_ms": 149.30626200020924,
+      "ms": 987.3
+    },
+    {
+      "id": "test_es_neutral_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "neutral",
+      "run": 0,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral> Entendido. Jueves a las diez, con el informe impresos y la presentación en USB.",
+      "ttft_ms": 75.07466500010196,
+      "ms": 628.7
+    },
+    {
+      "id": "dev_es_neutral_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "neutral",
+      "run": 0,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:1.0> Entendido. Entonces, el horario de la sucursal ha cambiado, y la panadería se movió.",
+      "ttft_ms": 116.94362599973829,
+      "ms": 799.8
+    },
+    {
+      "id": "dev_es_neutral_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "neutral",
+      "run": 0,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral> Entendido. Es un proceso con tres pasos claros. ¿Necesitas que te ayude con algún paso en particular?",
+      "ttft_ms": 148.5423650001394,
+      "ms": 755.0
+    },
+    {
+      "id": "test_en_neutral_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "neutral",
+      "run": 0,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:0.8> I see. So you need someone available on Wednesday morning.",
+      "ttft_ms": 77.54578299955028,
+      "ms": 529.4
+    },
+    {
+      "id": "dev_en_neutral_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "neutral",
+      "run": 0,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:1.0> I see. So the report structure is the same, but the northern region's data frequency has changed. <neutral:1.0> The meeting is on the fifteenth, correct?",
+      "ttft_ms": 111.88531499919918,
+      "ms": 1130.3
+    },
+    {
+      "id": "dev_en_neutral_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "neutral",
+      "run": 0,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:1.0> Thank you for sharing this schedule with me. <neutral:1.0> It sounds like there are several things happening next month.",
+      "ttft_ms": 152.26678199996968,
+      "ms": 908.3
+    },
+    {
+      "id": "test_es_joy_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "joy",
+      "run": 1,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:joy> <joy:0.9> ¡Qué maravilla! Me alegro muchísimo por ti. <joy:0.8> Disfruta mucho de este momento tan especial.",
+      "ttft_ms": 78.8373049999791,
+      "ms": 874.6
+    },
+    {
+      "id": "dev_es_joy_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "joy",
+      "run": 1,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "love",
+        "optimism"
+      ],
+      "raw": "<user:joy> <joy:0.9> ¡Qué maravilla suena eso! <love:0.7> Me alegro mucho de que te la pasaras tan increíble. <optimism:0.8> Esos son los recuerdos que realmente importan.",
+      "ttft_ms": 114.63369499961118,
+      "ms": 1223.1
+    },
+    {
+      "id": "dev_es_joy_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "joy",
+      "run": 1,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "joy",
+        "love"
+      ],
+      "raw": "<user:joy> <love:0.9> Me alegra muchísimo leer eso. <joy:0.9> Suena a un día realmente especial. <love:0.8> Esos momentos inesperados son los que más valen.",
+      "ttft_ms": 144.62753200041334,
+      "ms": 1170.0
+    },
+    {
+      "id": "test_en_joy_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "joy",
+      "run": 1,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:joy> <joy:1.0> That is wonderful news! I am so happy for you. <joy:0.9> Enjoy this amazing feeling.",
+      "ttft_ms": 79.20124799966288,
+      "ms": 770.7
+    },
+    {
+      "id": "dev_en_joy_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "joy",
+      "run": 1,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:joy> <joy:1.0> That sounds absolutely wonderful. <joy:0.9> Those are the memories that truly shine.",
+      "ttft_ms": 112.48033300034876,
+      "ms": 740.8
+    },
+    {
+      "id": "dev_en_joy_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "joy",
+      "run": 1,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "love"
+      ],
+      "raw": "<user:joy> <joy:0.9> That sounds absolutely wonderful. <joy:0.9> What a perfect day filled with so many amazing things. <love:0.8> You deserve all that happiness.",
+      "ttft_ms": 146.53712200015434,
+      "ms": 1074.4
+    },
+    {
+      "id": "dev_es_love_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "love",
+      "run": 1,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "neutral"
+      ],
+      "raw": "<user:love> <love:0.9> Eso es muy bonito. <neutral> Hay un tipo de amor que se siente en el silencio.",
+      "ttft_ms": 72.36388699948293,
+      "ms": 689.3
+    },
+    {
+      "id": "test_es_love_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "love",
+      "run": 1,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love"
+      ],
+      "raw": "<user:love> <love:0.9> Qué recuerdo tan hermoso compartes. <love:0.9> Esos gestos pequeños son los que más pesan en el alma. <love:0.9> Ella te dio mucho amor de una manera muy especial.",
+      "ttft_ms": 111.92342999947869,
+      "ms": 1223.9
+    },
+    {
+      "id": "dev_es_love_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "love",
+      "run": 1,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "joy"
+      ],
+      "raw": "<user:love> <love:1.0> <joy:0.9> Qué historia tan bonita. Esos pequeños momentos son los que hacen que el amor sea tan real y fuerte.",
+      "ttft_ms": 144.53358199989452,
+      "ms": 960.1
+    },
+    {
+      "id": "dev_en_love_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "love",
+      "run": 1,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love"
+      ],
+      "raw": "<user:love> <love:0.9> That is so sweet of you to say. <love:0.9> I feel the same way about our time together.",
+      "ttft_ms": 77.38069199967867,
+      "ms": 805.7
+    },
+    {
+      "id": "test_en_love_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "love",
+      "run": 1,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "love"
+      ],
+      "raw": "<user:love> <love:1.0> That sounds like such a beautiful moment. <love:0.9> It is clear how much you love her.",
+      "ttft_ms": 107.53745300007722,
+      "ms": 812.9
+    },
+    {
+      "id": "dev_en_love_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "love",
+      "run": 1,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "love",
+        "love"
+      ],
+      "raw": "<user:love> <love:1.0> That is a beautiful realization. <love:0.9> It sounds like you have found a truly special connection. <love:0.8> Cherish those quiet moments and the consistent kindness.",
+      "ttft_ms": 147.5145539998266,
+      "ms": 1195.7
+    },
+    {
+      "id": "dev_es_admiration_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "admiration",
+      "run": 1,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "admiration",
+        "admiration"
+      ],
+      "raw": "<user:admiration> <admiration:0.9> Me alegra mucho que te haya impactado. <admiration> Es un verdadero placer ver talento así.",
+      "ttft_ms": 75.07524399989052,
+      "ms": 829.7
+    },
+    {
+      "id": "dev_es_admiration_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "admiration",
+      "run": 1,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "love"
+      ],
+      "raw": "<user:love> <love:1.0> Qué historia tan bonita de tu padre. <love:0.9> Es muy inspirador ver esa dedicación y esa fortaleza.",
+      "ttft_ms": 109.70621199976449,
+      "ms": 875.1
+    },
+    {
+      "id": "test_es_admiration_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "admiration",
+      "run": 1,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love"
+      ],
+      "raw": "<user:admiration> <love:0.9> Qué historia tan conmovedora. <love:0.9> Realmente nos hace reflexionar sobre el valor de la dedicación.",
+      "ttft_ms": 149.81489000001602,
+      "ms": 1002.3
+    },
+    {
+      "id": "dev_en_admiration_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "admiration",
+      "run": 1,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy"
+      ],
+      "raw": "<user:admiration> <joy:0.9> Thank you so much for saying that. <joy:0.9> I'm happy you enjoyed it.",
+      "ttft_ms": 79.85091299997293,
+      "ms": 801.2
+    },
+    {
+      "id": "dev_en_admiration_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "admiration",
+      "run": 1,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "joy"
+      ],
+      "raw": "<user:admiration> <love:0.9> That sounds like a wonderful mentor. <love:0.9> It is truly inspiring to meet someone like that. <joy:0.8> They make such a difference in people's lives.",
+      "ttft_ms": 109.4878060002884,
+      "ms": 1205.8
+    },
+    {
+      "id": "test_en_admiration_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "admiration",
+      "run": 1,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "love",
+        "neutral",
+        "optimism"
+      ],
+      "raw": "<user:admiration> <love:0.9> That is such a beautiful story. <love:0.8> Your grandmother sounds truly amazing. <neutral> It takes incredible strength to keep going like that. <optimism:0.7> Knowing she inspired you so much is wonderful.",
+      "ttft_ms": 145.36645499993028,
+      "ms": 1387.7
+    },
+    {
+      "id": "test_es_optimism_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "optimism",
+      "run": 1,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy"
+      ],
+      "raw": "<user:optimism> <joy:0.9> Eso suena maravilloso. <joy:0.9> Me encanta esa energía tan positiva. <joy:0.9> ¡Seguro que todo te irá genial!",
+      "ttft_ms": 74.47807600055967,
+      "ms": 938.6
+    },
+    {
+      "id": "dev_es_optimism_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "optimism",
+      "run": 1,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "optimism",
+        "joy"
+      ],
+      "raw": "<user:optimism> <joy:0.9> ¡Qué maravilla escuchar eso! <joy:0.8> Me alegra mucho que tengas esa energía tan positiva. <optimism:0.9> Es genial tener esa corazonada fuerte. <joy:0.8> Sigue así con ese entusiasmo.",
+      "ttft_ms": 112.41063600027701,
+      "ms": 1448.6
+    },
+    {
+      "id": "dev_es_optimism_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "optimism",
+      "run": 1,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "joy",
+        "optimism"
+      ],
+      "raw": "<user:optimism> <love:1.0> ¡Qué maravilla escuchar eso! Me alegra mucho por ti. <joy:0.9> Es un sentimiento precioso empezar algo así. <optimism:0.8> Disfruta cada momento de esta nueva aventura.",
+      "ttft_ms": 142.67592000032892,
+      "ms": 1299.6
+    },
+    {
+      "id": "test_en_optimism_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "optimism",
+      "run": 1,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "optimism",
+        "joy"
+      ],
+      "raw": "<user:optimism> <optimism:0.9> That sounds wonderful to hear. <joy:1.0> I'm so happy for you and the good things ahead.",
+      "ttft_ms": 73.013279999941,
+      "ms": 840.2
+    },
+    {
+      "id": "dev_en_optimism_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "optimism",
+      "run": 1,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "love"
+      ],
+      "raw": "<user:optimism> <joy:0.9> That is wonderful news. <joy:0.9> I am so happy to hear that you are finding strength again and that your family is looking forward to summer. <love:0.9> Hope is truly amazing, isn't it?",
+      "ttft_ms": 108.4759130008024,
+      "ms": 1313.6
+    },
+    {
+      "id": "dev_en_optimism_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "optimism",
+      "run": 1,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "love",
+        "admiration"
+      ],
+      "raw": "<user:joy> <joy:1.0> That sounds absolutely wonderful! <joy:0.9> Your energy is truly infectious. <love:0.8> It is amazing how opportunities sometimes hide in what seems like darkness. <admiration:0.9> Keep trusting your vision and your preparation.",
+      "ttft_ms": 142.50324499971612,
+      "ms": 1460.0
+    },
+    {
+      "id": "dev_es_curiosity_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "curiosity",
+      "run": 1,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy"
+      ],
+      "raw": "<user:curiosity> <joy:0.9> ¡Qué emoción que te interese tanto! <joy:0.9> Te lo explico con gusto. Es una combinación de varias funciones que trabajan juntas.",
+      "ttft_ms": 80.15902199986158,
+      "ms": 984.5
+    },
+    {
+      "id": "test_es_curiosity_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "curiosity",
+      "run": 1,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "curiosity",
+        "neutral",
+        "optimism"
+      ],
+      "raw": "<user:curiosity> <curiosity:0.9> Vaya, qué hallazgo tan misterioso. <neutral> Es natural sentirse así con un enigma como ese. <optimism:0.7> Quizás pronto esas cartas empiecen a contarnos una historia hermosa.",
+      "ttft_ms": 108.19724600059999,
+      "ms": 1271.7
+    },
+    {
+      "id": "dev_es_curiosity_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "curiosity",
+      "run": 1,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "joy",
+        "neutral"
+      ],
+      "raw": "<user:curiosity> <love:0.9> ¡Qué forma tan maravillosa de ver el mundo! <joy:0.8> Es fascinante cómo una pequeña pregunta puede llevarte a descubrimientos tan amplios. <neutral> Esa sed de conocimiento es algo realmente especial.",
+      "ttft_ms": 154.42751999944448,
+      "ms": 1359.8
+    },
+    {
+      "id": "dev_en_curiosity_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "curiosity",
+      "run": 1,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:curiosity> <joy:1.0> Oh, you want to know the inner workings! <joy:0.9> It's quite complex, but I can explain it all to you.",
+      "ttft_ms": 78.37740200011467,
+      "ms": 957.0
+    },
+    {
+      "id": "test_en_curiosity_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "curiosity",
+      "run": 1,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "curiosity",
+        "curiosity"
+      ],
+      "raw": "<user:curiosity> <curiosity:1.0> That sounds like quite the mystery to solve. <curiosity:0.9> I wonder what kind of things might be arriving in those wooden crates.",
+      "ttft_ms": 107.97148199981166,
+      "ms": 1002.3
+    },
+    {
+      "id": "dev_en_curiosity_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "curiosity",
+      "run": 1,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "curiosity",
+        "neutral",
+        "love"
+      ],
+      "raw": "<user:curiosity> <curiosity:0.9> That sounds like a wonderful rabbit hole to fall down. <neutral> I don't have direct access to specific library archives, but perhaps I can help you search for its historical context. <love:0.7> Tell me the word, and let's see what we can uncover together.",
+      "ttft_ms": 149.00959900023736,
+      "ms": 1645.8
+    },
+    {
+      "id": "dev_es_sadness_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "sadness",
+      "run": 1,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "love",
+        "optimism"
+      ],
+      "raw": "<user:sadness> <sadness:0.8> Siento mucho tu dolor. <love:0.7> Es normal que la casa se sienta diferente. <optimism:0.5> Date permiso para sentir todo eso.",
+      "ttft_ms": 83.96681099929992,
+      "ms": 1079.1
+    },
+    {
+      "id": "dev_es_sadness_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "sadness",
+      "run": 1,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "love",
+        "neutral"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> Siento muchísimo ese nudo en la garganta que describes. <love:0.8> Es natural sentir esa pena al despedirse de un lugar tan lleno de recuerdos. <neutral> Esos lugares se quedan con nosotros siempre.",
+      "ttft_ms": 115.30653399950097,
+      "ms": 1414.7
+    },
+    {
+      "id": "test_es_sadness_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "sadness",
+      "run": 1,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "love",
+        "curiosity"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> Siento mucho esa tristeza que sientes ahora. <love:0.8> Es natural que te sientas así después de una despedida tan grande. <curiosity:0.5> Aunque la distancia sea mucha, esos lazos de veinte años son muy fuertes.",
+      "ttft_ms": 159.76928599957319,
+      "ms": 1554.9
+    },
+    {
+      "id": "dev_en_sadness_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "sadness",
+      "run": 1,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness"
+      ],
+      "raw": "<user:sadness> <sadness:0.8> I am so sorry for your loss. <sadness:0.7> It must be incredibly hard to keep doing things out of habit.",
+      "ttft_ms": 78.90222100013489,
+      "ms": 928.4
+    },
+    {
+      "id": "dev_en_sadness_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "sadness",
+      "run": 1,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:0.8> I am so sorry to hear that. <sadness:0.8> Thirty years is a long time, and it sounds like a truly beautiful place. <sadness:0.8> It makes sense that you feel that quiet sadness. <love:0.7> Losing a part of yourself is never easy.",
+      "ttft_ms": 114.31017899940343,
+      "ms": 1734.3
+    },
+    {
+      "id": "test_en_sadness_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "sadness",
+      "run": 1,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love",
+        "optimism"
+      ],
+      "raw": "<user:sadness> <sadness:1.0> I am so sorry to hear this. <sadness:0.9> It sounds like you are going through such a profound loss. <love:0.8> It is okay to feel this deep ache. <optimism:0.6> Those fourteen years of love were so real, they still matter so much.",
+      "ttft_ms": 145.38345799974195,
+      "ms": 1723.2
+    },
+    {
+      "id": "test_es_anger_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "anger",
+      "run": 1,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness"
+      ],
+      "raw": "<user:anger> <sadness:0.9> Siento mucho que estés pasando por esto. <sadness:0.9> Es muy frustrante cuando pasan cosas así.",
+      "ttft_ms": 79.18041700031608,
+      "ms": 839.8
+    },
+    {
+      "id": "dev_es_anger_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "anger",
+      "run": 1,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "anger",
+        "sadness",
+        "optimism"
+      ],
+      "raw": "<user:anger> <anger:1.0> Entiendo perfectamente tu rabia. Es una situación muy injusta. <sadness:0.7> Lamento mucho que hayas tenido que pasar por esto. <optimism:0.8> Tienes razón, no tienes por qué tragar esa injusticia. Estoy aquí para apoyarte en lo que necesites.",
+      "ttft_ms": 109.11185899931297,
+      "ms": 1677.3
+    },
+    {
+      "id": "dev_es_anger_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "anger",
+      "run": 1,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "anger",
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:anger> <anger:1.0> Siento muchísima tu rabia. Eso suena verdaderamente injusto. <sadness:0.7> No es justo que te traten de esa manera después de pagar por un servicio. <love:0.9> Tienes toda la razón en querer luchar por lo que mereces. Estoy aquí para ayudarte con lo que necesites para seguir adelante con eso.",
+      "ttft_ms": 155.1579880006102,
+      "ms": 1901.1
+    },
+    {
+      "id": "test_en_anger_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "anger",
+      "run": 1,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "anger",
+        "curiosity"
+      ],
+      "raw": "<user:anger> <anger:1.0> I am so sorry to hear that. That sounds incredibly frustrating. <curiosity:0.9> Can you tell me where this happened?",
+      "ttft_ms": 76.03761500013206,
+      "ms": 873.3
+    },
+    {
+      "id": "dev_en_anger_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "anger",
+      "run": 1,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "anger",
+        "anger",
+        "optimism"
+      ],
+      "raw": "<user:anger> <anger:1.0> That sounds absolutely infuriating. <anger:0.8> Dealing with contractors like that is just unbelievable. <optimism:0.7> I hope your lawyer handles this situation perfectly on Monday.",
+      "ttft_ms": 110.91271399982361,
+      "ms": 1161.4
+    },
+    {
+      "id": "dev_en_anger_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "anger",
+      "run": 1,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "anger",
+        "anger",
+        "anger",
+        "love"
+      ],
+      "raw": "<user:anger> <anger:1.0> That sounds absolutely infuriating. <anger:0.9> It is truly disheartening to see such blatant injustice happen. <anger:0.8> Your anger is completely valid. <love:0.7> I am here to listen if you want to talk more about it.",
+      "ttft_ms": 146.12697899974592,
+      "ms": 1565.8
+    },
+    {
+      "id": "dev_es_disgust_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "disgust",
+      "run": 1,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "disgust",
+        "sadness"
+      ],
+      "raw": "<user:disgust> <disgust:0.9> Oh no, qué situación tan desagradable. <sadness:0.7> Lamento mucho que tu espacio esté en esas condiciones.",
+      "ttft_ms": 78.37175100030436,
+      "ms": 917.6
+    },
+    {
+      "id": "test_es_disgust_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "disgust",
+      "run": 1,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness"
+      ],
+      "raw": "<user:disgust> <sadness:0.8> Oh, no, qué experiencia tan desagradable. <sadness:0.9> Siento mucho que te haya pasado algo así.",
+      "ttft_ms": 110.0836169998729,
+      "ms": 940.7
+    },
+    {
+      "id": "dev_es_disgust_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "disgust",
+      "run": 1,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "sadness",
+        "neutral",
+        "love"
+      ],
+      "raw": "<user:disgust> <sadness:0.8> Oh, no. <sadness:0.9> Eso suena realmente horrible. <sadness:0.7> Lamento muchísimo que hayas tenido que pasar por eso. <neutral> Es completamente comprensible que te sientas así. <love:0.8> Tómate un tiempo para ti ahora.",
+      "ttft_ms": 144.52298600008362,
+      "ms": 1732.5
+    },
+    {
+      "id": "dev_en_disgust_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "disgust",
+      "run": 1,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "disgust"
+      ],
+      "raw": "<user:disgust> <disgust:1.0> Oh my. That sounds absolutely terrible. I can imagine how upsetting that must be.",
+      "ttft_ms": 80.25081399955525,
+      "ms": 684.5
+    },
+    {
+      "id": "test_en_disgust_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "disgust",
+      "run": 1,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "disgust",
+        "sadness"
+      ],
+      "raw": "<user:disgust> <disgust:0.9> That sounds truly awful. <sadness:0.7> I can imagine why you feel queasy.",
+      "ttft_ms": 112.48160500053928,
+      "ms": 806.6
+    },
+    {
+      "id": "dev_en_disgust_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "disgust",
+      "run": 1,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness"
+      ],
+      "raw": "<user:disgust> <sadness:0.9> Oh my. That sounds truly awful. <sadness:0.8> I can only imagine how overwhelming that experience must have been.",
+      "ttft_ms": 155.17103299953305,
+      "ms": 976.9
+    },
+    {
+      "id": "dev_es_fear_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "fear",
+      "run": 1,
+      "pred": "fear",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:fear> <sadness:0.9> Oh, no. Siento mucho que te sientas así. <love:0.9> ¿Quieres que te ayude a llamar a alguien o a revisar algo?",
+      "ttft_ms": 79.0727590001552,
+      "ms": 1011.0
+    },
+    {
+      "id": "dev_es_fear_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "fear",
+      "run": 1,
+      "pred": "fear",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "optimism"
+      ],
+      "raw": "<user:fear> <sadness:0.8> Entiendo que te sientas así. <sadness:0.7> Es muy duro tener que esperar algo tan incierto. <optimism:0.5> Pero recuerda que los resultados raros no significan necesariamente algo malo.",
+      "ttft_ms": 108.96436399980303,
+      "ms": 1337.9
+    },
+    {
+      "id": "test_es_fear_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "fear",
+      "run": 1,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> Siento mucho que hayas pasado por esa experiencia tan aterradora. <sadness:0.7> Es completamente normal sentirse así después de algo así. <love:0.8> Tómate tu tiempo para procesarlo, estoy aquí para ti.",
+      "ttft_ms": 146.84326800033887,
+      "ms": 1482.3
+    },
+    {
+      "id": "dev_en_fear_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "fear",
+      "run": 1,
+      "pred": "fear",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "neutral"
+      ],
+      "raw": "<user:fear> <sadness:1.0> I am so sorry that happened. That sounds absolutely terrifying. <neutral> Please try to take a deep breath for me.",
+      "ttft_ms": 88.33746599975711,
+      "ms": 821.4
+    },
+    {
+      "id": "dev_en_fear_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "fear",
+      "run": 1,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "love",
+        "neutral"
+      ],
+      "raw": "<user:sadness> <sadness:1.0> I am so sorry you are going through this. <love:1.0> That feeling of not knowing is truly awful. <neutral:0.5> I hope you are safe right now.",
+      "ttft_ms": 110.3979919998892,
+      "ms": 1185.8
+    },
+    {
+      "id": "test_en_fear_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "fear",
+      "run": 1,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> Oh, my. That sounds absolutely terrifying. <sadness:0.8> I can only imagine how overwhelming that silence and darkness must have been.",
+      "ttft_ms": 146.95739100079663,
+      "ms": 1049.3
+    },
+    {
+      "id": "test_es_neutral_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "neutral",
+      "run": 1,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:0.7> Entendido. La reunión es el jueves a las diez. <neutral:0.7> Necesitas llevar el informe impresos y la presentación en una memoria USB.",
+      "ttft_ms": 69.4939360000717,
+      "ms": 882.4
+    },
+    {
+      "id": "dev_es_neutral_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "neutral",
+      "run": 1,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:0.5> Entendido. Entonces hay algunos cambios importantes que debo saber.",
+      "ttft_ms": 96.1215400002402,
+      "ms": 497.4
+    },
+    {
+      "id": "dev_es_neutral_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "neutral",
+      "run": 1,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral> Entendido. Es un proceso bastante claro. <neutral> ¿Hay algo más en lo que te pueda ayudar con esta información?",
+      "ttft_ms": 128.11414800034981,
+      "ms": 709.0
+    },
+    {
+      "id": "test_en_neutral_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "neutral",
+      "run": 1,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:1.0> I see. So you need someone available on Wednesday morning.",
+      "ttft_ms": 63.78031300027942,
+      "ms": 470.2
+    },
+    {
+      "id": "dev_en_neutral_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "neutral",
+      "run": 1,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:1.0> Thank you for providing this detailed information. I have noted the structure and the regional data updates.",
+      "ttft_ms": 100.09958099999494,
+      "ms": 619.6
+    },
+    {
+      "id": "dev_en_neutral_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "neutral",
+      "run": 1,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:1.0> Okay, I have the maintenance schedule for next month. <neutral:1.0> It looks like there are a few things to keep in mind regarding water, elevators, and parking.",
+      "ttft_ms": 134.16536699969583,
+      "ms": 1057.3
+    },
+    {
+      "id": "test_es_joy_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "joy",
+      "run": 2,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy"
+      ],
+      "raw": "<user:joy> <joy:1.0> ¡Qué maravilla! <joy:1.0> Me alegro muchísimo por ti. <joy:1.0> Disfruta mucho de este momento tan especial.",
+      "ttft_ms": 75.07208599963633,
+      "ms": 891.5
+    },
+    {
+      "id": "dev_es_joy_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "joy",
+      "run": 2,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:joy> <joy:0.9> ¡Qué maravilla suena eso! <joy:0.8> Me alegra muchísimo que lo pasaras tan increíble. <joy:0.8> Esos momentos especiales son los que realmente valen.",
+      "ttft_ms": 80.27500299976964,
+      "ms": 999.4
+    },
+    {
+      "id": "dev_es_joy_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "joy",
+      "run": 2,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "love"
+      ],
+      "raw": "<user:joy> <joy:0.9> ¡Qué día tan maravilloso! Me alegra mucho leer eso. <joy:0.8> Suena como una cadena perfecta de momentos bonitos. <love:0.9> Esos pequeños detalles son los que hacen la vida tan especial.",
+      "ttft_ms": 132.70754199947987,
+      "ms": 1239.8
+    },
+    {
+      "id": "test_en_joy_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "joy",
+      "run": 2,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:joy> <joy:0.9> That is wonderful news! <joy:0.8> I am so happy for you.",
+      "ttft_ms": 71.02159499936533,
+      "ms": 539.7
+    },
+    {
+      "id": "dev_en_joy_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "joy",
+      "run": 2,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy"
+      ],
+      "raw": "<user:joy> <joy:1.0> That sounds absolutely wonderful. It sounds like a truly perfect trip.",
+      "ttft_ms": 82.72786199995608,
+      "ms": 424.1
+    },
+    {
+      "id": "dev_en_joy_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "joy",
+      "run": 2,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "love",
+        "optimism"
+      ],
+      "raw": "<user:joy> <joy:1.0> That sounds absolutely wonderful. It is truly amazing how a series of good things can happen all at once. <love:0.9> I am so happy that you are feeling this lightness right now. <optimism:0.8> You should definitely try to capture those moments.",
+      "ttft_ms": 105.56497200013837,
+      "ms": 1118.3
+    },
+    {
+      "id": "dev_es_love_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "love",
+      "run": 2,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "love"
+      ],
+      "raw": "<user:love> <love:1.0> Qué bonito sentimiento tienes. <love:0.9> A veces el amor se siente justo en esos momentos silenciosos.",
+      "ttft_ms": 60.4629350000323,
+      "ms": 636.3
+    },
+    {
+      "id": "test_es_love_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "love",
+      "run": 2,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love"
+      ],
+      "raw": "<user:love> <love:0.9> Qué bonito recuerdo. <love:0.9> Esos gestos silenciosos son los que más valen. <love:0.9> Ella te amaba de una manera muy especial.",
+      "ttft_ms": 86.0433509997165,
+      "ms": 980.8
+    },
+    {
+      "id": "dev_es_love_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "love",
+      "run": 2,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "love"
+      ],
+      "raw": "<user:love> <love:1.0> Qué bonito lo que me cuentas. <love:0.9> Eso es un amor muy especial. <love:0.9> Los detalles pequeños son los que más valen.",
+      "ttft_ms": 120.55948800025362,
+      "ms": 1008.3
+    },
+    {
+      "id": "dev_en_love_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "love",
+      "run": 2,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love"
+      ],
+      "raw": "<user:love> <love:1.0> I feel so much love for you too. That means the world to me.",
+      "ttft_ms": 69.5926230000623,
+      "ms": 562.4
+    },
+    {
+      "id": "test_en_love_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "love",
+      "run": 2,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love"
+      ],
+      "raw": "<user:love> <love:0.9> Oh, that sounds absolutely beautiful. <love:0.9> Those moments are truly priceless, aren't they?",
+      "ttft_ms": 98.96070299964776,
+      "ms": 748.3
+    },
+    {
+      "id": "dev_en_love_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "love",
+      "run": 2,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "joy",
+        "love"
+      ],
+      "raw": "<user:love> <love:1.0> <joy:0.9> That sounds like a truly beautiful and profound friendship. <love:0.9> It is wonderful to recognize such a deep and steady love. <love:0.9> Cherish those quiet moments and the person who makes you feel so seen.",
+      "ttft_ms": 128.44100799975422,
+      "ms": 1471.0
+    },
+    {
+      "id": "dev_es_admiration_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "admiration",
+      "run": 2,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "admiration"
+      ],
+      "raw": "<user:admiration> <admiration:1.0> ¡Qué cumplido tan bonito! Me alegra mucho que te haya gustado.",
+      "ttft_ms": 81.30925000023126,
+      "ms": 778.9
+    },
+    {
+      "id": "dev_es_admiration_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "admiration",
+      "run": 2,
+      "pred": "love",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "neutral"
+      ],
+      "raw": "<user:love> <love:1.0> Qué historia tan bonita. Es realmente admirable lo que tu padre logró. <neutral> Esa fortaleza que describes es algo muy valioso.",
+      "ttft_ms": 120.43169499975193,
+      "ms": 949.5
+    },
+    {
+      "id": "test_es_admiration_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "admiration",
+      "run": 2,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love"
+      ],
+      "raw": "<user:admiration> <love:0.9> Qué historia tan conmovedora. <love:0.9> Es realmente inspirador ver esa dedicación.",
+      "ttft_ms": 156.12936799971067,
+      "ms": 959.0
+    },
+    {
+      "id": "dev_en_admiration_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "admiration",
+      "run": 2,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "admiration",
+        "joy"
+      ],
+      "raw": "<user:admiration> <admiration:1.0> Wow, thank you so much for sharing that. <joy:0.7> It sounds like it was truly incredible to witness.",
+      "ttft_ms": 77.70703799997136,
+      "ms": 1018.5
+    },
+    {
+      "id": "dev_en_admiration_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "admiration",
+      "run": 2,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "love"
+      ],
+      "raw": "<user:admiration> <joy:0.9> That is just wonderful to hear. <joy:0.8> It sounds like you have a truly inspiring mentor. <love:0.7> People like that make a huge difference.",
+      "ttft_ms": 117.31556299946533,
+      "ms": 1293.6
+    },
+    {
+      "id": "test_en_admiration_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "admiration",
+      "run": 2,
+      "pred": "admiration",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "love",
+        "love",
+        "joy"
+      ],
+      "raw": "<user:admiration> <love:1.0> That is such a beautiful story. <love:0.9> Your grandmother sounds like an incredible person. <joy:0.8> What an inspiring example of true strength.",
+      "ttft_ms": 170.97735900006228,
+      "ms": 1287.2
+    },
+    {
+      "id": "test_es_optimism_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "optimism",
+      "run": 2,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "optimism"
+      ],
+      "raw": "<user:optimism> <joy:0.9> ¡Qué emoción escuchar eso! <joy:0.8> Me encanta esa energía tan positiva. <optimism:0.8> Seguros que todo te irá de maravilla.",
+      "ttft_ms": 80.66329200028122,
+      "ms": 1176.7
+    },
+    {
+      "id": "dev_es_optimism_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "optimism",
+      "run": 2,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:optimism> <joy:0.9> <joy:1.0> Eso suena maravilloso. <joy:0.9> Me alegra mucho escuchar tu energía. <joy:0.8> ¡Qué bonito ver ese optimismo en ti!",
+      "ttft_ms": 120.2382569999827,
+      "ms": 1320.1
+    },
+    {
+      "id": "dev_es_optimism_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "optimism",
+      "run": 2,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "love",
+        "optimism"
+      ],
+      "raw": "<user:optimism> <joy:1.0> ¡Qué maravilla escuchar eso! <joy:0.9> Esa energía es realmente contagiosa. <love:0.9> Me encanta que veas todo con tanta esperanza. <optimism:1.0> ¡Te deseo toda la suerte en esta nueva aventura!",
+      "ttft_ms": 162.10965499976737,
+      "ms": 1713.8
+    },
+    {
+      "id": "test_en_optimism_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "optimism",
+      "run": 2,
+      "pred": "joy",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "optimism"
+      ],
+      "raw": "<user:joy> <joy:0.9> That sounds wonderful. <joy:0.8> It's great to hear you feel that way. <optimism:0.7> I am here for you as you look forward to those better days.",
+      "ttft_ms": 80.05623200006085,
+      "ms": 1290.4
+    },
+    {
+      "id": "dev_en_optimism_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "optimism",
+      "run": 2,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "love"
+      ],
+      "raw": "<user:optimism> <joy:1.0> That is wonderful news. It sounds like a true turning point. <love:0.8> I am so happy to hear your family is looking forward to summer.",
+      "ttft_ms": 118.00083799971617,
+      "ms": 1135.8
+    },
+    {
+      "id": "dev_en_optimism_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "optimism",
+      "run": 2,
+      "pred": "optimism",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy"
+      ],
+      "raw": "<user:optimism> <joy:0.9> That sounds absolutely wonderful. <joy:0.9> It takes real spirit to see potential when others see problems. <joy:0.9> Your energy is truly inspiring.",
+      "ttft_ms": 165.899272000388,
+      "ms": 1296.5
+    },
+    {
+      "id": "dev_es_curiosity_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "curiosity",
+      "run": 2,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy"
+      ],
+      "raw": "<user:curiosity> <joy:1.0> ¡Qué emoción que te interese tanto! <joy:0.8> Es un sistema bastante complejo, pero te lo puedo explicar con gusto.",
+      "ttft_ms": 79.79201299986016,
+      "ms": 1016.2
+    },
+    {
+      "id": "test_es_curiosity_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "curiosity",
+      "run": 2,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "curiosity",
+        "neutral",
+        "optimism"
+      ],
+      "raw": "<user:curiosity> <curiosity:0.9> Vaya, qué descubrimiento tan fascinante. <neutral> Es natural que te sientas así, con tantas preguntas. <optimism:0.7> Quizás podamos ir descubriendo juntos qué misterio guardan esas cartas.",
+      "ttft_ms": 122.00596300044708,
+      "ms": 1467.9
+    },
+    {
+      "id": "dev_es_curiosity_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "curiosity",
+      "run": 2,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "love",
+        "optimism"
+      ],
+      "raw": "<user:curiosity> <joy:0.9> ¡Qué fascinante lo que describes! <joy:1.0> Tu mente debe ser un motor de descubrimiento constante. <love:0.8> Es maravilloso tener esa sed de saber. <optimism:0.7> Espero que esa curiosidad te siga llevando a cosas increíbles.",
+      "ttft_ms": 120.93073999949411,
+      "ms": 1900.1
+    },
+    {
+      "id": "dev_en_curiosity_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "curiosity",
+      "run": 2,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "joy",
+        "neutral"
+      ],
+      "raw": "<user:curiosity> <joy:1.0> Oh, you want to know how it works? <joy:0.9> I would love to explain everything to you. <neutral:0.8> What part are you most curious about right now?",
+      "ttft_ms": 104.54231200037611,
+      "ms": 1687.0
+    },
+    {
+      "id": "test_en_curiosity_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "curiosity",
+      "run": 2,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "curiosity",
+        "neutral"
+      ],
+      "raw": "<user:curiosity> <curiosity:0.9> That sounds like quite the puzzle. <neutral> A secret delivery every Tuesday at dawn is certainly intriguing.",
+      "ttft_ms": 152.12117999999464,
+      "ms": 1133.1
+    },
+    {
+      "id": "dev_en_curiosity_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "curiosity",
+      "run": 2,
+      "pred": "curiosity",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "joy",
+        "curiosity",
+        "neutral",
+        "optimism"
+      ],
+      "raw": "<user:curiosity> <joy:0.8> That sounds like a wonderful hunt. <curiosity:0.7> I would love to help you with your word. <neutral> The library archive has many historical documents. <optimism:0.6> Maybe we can find some leads for you tomorrow.",
+      "ttft_ms": 207.404327000404,
+      "ms": 2116.2
+    },
+    {
+      "id": "dev_es_sadness_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "sadness",
+      "run": 2,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:0.8> Siento mucho que estés pasando por esto. <sadness:0.7> Es muy duro enfrentar un aniversario así. <love:0.8> Quiero que sepas que estoy aquí para ti.",
+      "ttft_ms": 98.95348999998532,
+      "ms": 1670.6
+    },
+    {
+      "id": "dev_es_sadness_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "sadness",
+      "run": 2,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "love",
+        "optimism"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> Siento muchísimo ese dolor tan grande. <love:0.8> Es muy natural sentir eso cuando se pierde un lugar tan lleno de recuerdos. <optimism:0.5> Es bueno que te hayas permitido sentir esa pena, es parte de honrar esos momentos.",
+      "ttft_ms": 150.24264200019388,
+      "ms": 2128.4
+    },
+    {
+      "id": "test_es_sadness_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "sadness",
+      "run": 2,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "sadness",
+        "optimism",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> <sadness:1.0> Siento mucho tu tristeza. Es un cambio muy grande. <sadness:0.8> Es normal sentirse así cuando alguien importante se va lejos. <optimism:0.7> Aunque la distancia sea grande, los lazos que tienen son fuertes. <love:0.8> Estoy aquí si quieres hablar de tu amigo o de cómo te sientes.",
+      "ttft_ms": 203.02670799992484,
+      "ms": 2958.7
+    },
+    {
+      "id": "dev_en_sadness_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "sadness",
+      "run": 2,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> I am so sorry for your loss. <sadness:0.8> That habit is so painful. <love:0.7> It is okay to feel that way.",
+      "ttft_ms": 105.08806699999695,
+      "ms": 1535.3
+    },
+    {
+      "id": "dev_en_sadness_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "sadness",
+      "run": 2,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:1.0> I am so sorry to hear that. <sadness:0.9> Losing something you loved for so long must feel very heavy. <love:0.8> Those quiet losses are often the hardest to carry.",
+      "ttft_ms": 151.43225400061056,
+      "ms": 1803.8
+    },
+    {
+      "id": "test_en_sadness_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "sadness",
+      "run": 2,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "love",
+        "sadness"
+      ],
+      "raw": "<user:sadness> <sadness:1.0> I am so sorry. <sadness:1.0> That is a truly heartbreaking feeling. <love:0.9> It sounds like she was a very special part of your life. <sadness:0.8> It is okay to feel this deep ache.",
+      "ttft_ms": 208.31245200042758,
+      "ms": 2226.9
+    },
+    {
+      "id": "test_es_anger_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "anger",
+      "run": 2,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness"
+      ],
+      "raw": "<user:anger> <sadness:0.9> Siento mucho que te pase esto. <sadness:0.9> Eso suena realmente frustrante.",
+      "ttft_ms": 110.30622700036474,
+      "ms": 1093.2
+    },
+    {
+      "id": "dev_es_anger_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "anger",
+      "run": 2,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "anger",
+        "sadness",
+        "optimism"
+      ],
+      "raw": "<user:anger> <anger:1.0> Siento muchísimo esa injusticia. <sadness:0.8> Es totalmente inaceptable que te haya pasado esto. <optimism:0.9> Tienes todo el derecho a defender tu trabajo. Estoy aquí para apoyarte en ese proceso.",
+      "ttft_ms": 141.20436800021707,
+      "ms": 1915.6
+    },
+    {
+      "id": "dev_es_anger_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "anger",
+      "run": 2,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "neutral"
+      ],
+      "raw": "<user:anger> <sadness:0.8> Siento mucho toda la rabia y la frustración que estás sintiendo. <sadness:0.9> Eso que describes es totalmente inaceptable. <determination:1.0> Quiero decirte que estoy aquí para ayudarte con lo que necesites hacer al respecto.",
+      "ttft_ms": 201.41640400015604,
+      "ms": 2160.0
+    },
+    {
+      "id": "test_en_anger_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "anger",
+      "run": 2,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "curiosity"
+      ],
+      "raw": "<user:anger> <sadness:0.9> Oh no, I'm so sorry that happened. <curiosity:0.8> Do you have any information about the towing company or the location?",
+      "ttft_ms": 81.34772299945325,
+      "ms": 1092.9
+    },
+    {
+      "id": "dev_en_anger_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "anger",
+      "run": 2,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "neutral"
+      ],
+      "raw": "<user:anger> <sadness:0.8> Oh no, that sounds absolutely infuriating. <neutral> I am so sorry you are going through this.",
+      "ttft_ms": 121.50275000021793,
+      "ms": 900.9
+    },
+    {
+      "id": "dev_en_anger_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "anger",
+      "run": 2,
+      "pred": "anger",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "anger",
+        "anger",
+        "optimism"
+      ],
+      "raw": "<user:anger> <anger:1.0> That sounds incredibly infuriating. <anger:1.0> It is awful when people use professional language to hide cruelty. <anger:0.8> Your anger is completely understandable. <optimism:0.7> I hope you find ways to channel that energy toward making things better.",
+      "ttft_ms": 129.35009699958755,
+      "ms": 1739.3
+    },
+    {
+      "id": "dev_es_disgust_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "disgust",
+      "run": 2,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness"
+      ],
+      "raw": "<user:disgust> <sadness:0.9> Oh, no. Eso suena realmente horrible. <sadness:0.9> Lamento mucho que tengas que vivir eso.",
+      "ttft_ms": 90.97597700019833,
+      "ms": 1048.9
+    },
+    {
+      "id": "test_es_disgust_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "disgust",
+      "run": 2,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness"
+      ],
+      "raw": "<user:disgust> <sadness:0.7> ¡Qué experiencia tan desagradable! <sadness:0.9> Entiendo perfectamente ese malestar que sientes.",
+      "ttft_ms": 96.85648300001048,
+      "ms": 917.2
+    },
+    {
+      "id": "dev_es_disgust_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "disgust",
+      "run": 2,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "neutral"
+      ],
+      "raw": "<user:disgust> <sadness:0.8> Ay, lo siento mucho. <sadness:0.9> Eso suena realmente horrible y agotador. <neutral:0.7> Es totalmente comprensible que te sientas así.",
+      "ttft_ms": 128.34238699997513,
+      "ms": 1383.0
+    },
+    {
+      "id": "dev_en_disgust_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "disgust",
+      "run": 2,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "disgust",
+        "sadness"
+      ],
+      "raw": "<user:disgust> <disgust:1.0> Oh my goodness, that sounds truly awful. <sadness:0.7> I can only imagine how disgusting that must be.",
+      "ttft_ms": 100.04107599979761,
+      "ms": 1093.6
+    },
+    {
+      "id": "test_en_disgust_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "test_final",
+      "expected": "disgust",
+      "run": 2,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "disgust",
+        "sadness",
+        "neutral"
+      ],
+      "raw": "<user:disgust> <disgust:0.9> Oh my. That sounds truly awful. <sadness:0.7> I can totally understand why you feel that way. <neutral> It is completely understandable to feel that way.",
+      "ttft_ms": 130.40827799977706,
+      "ms": 1164.8
+    },
+    {
+      "id": "dev_en_disgust_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "disgust",
+      "run": 2,
+      "pred": "disgust",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness"
+      ],
+      "raw": "<user:disgust> <sadness:0.8> Oh, that sounds absolutely dreadful. <sadness:0.8> I can only imagine how overwhelming that must have been for you. <sadness:0.8> It is truly shocking what can hide in places like that.",
+      "ttft_ms": 126.66358400019817,
+      "ms": 1864.3
+    },
+    {
+      "id": "dev_es_fear_short",
+      "lang": "es",
+      "length": "short",
+      "split": "dev",
+      "expected": "fear",
+      "run": 2,
+      "pred": "fear",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "neutral"
+      ],
+      "raw": "<user:fear> <sadness:0.8> Siento mucho que estés pasando por esto. <neutral> ¿Podrías decirme dónde estás ahora?",
+      "ttft_ms": 111.97222200007673,
+      "ms": 1231.1
+    },
+    {
+      "id": "dev_es_fear_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "fear",
+      "run": 2,
+      "pred": "fear",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "curiosity",
+        "optimism"
+      ],
+      "raw": "<user:fear> <sadness:0.8> Siento mucho que estés pasando por esto. <curiosity:0.6> Es totalmente normal sentirse así ante una espera como esta. <optimism:0.5> Quizás podemos hacer algo para distraerte este fin de semana.",
+      "ttft_ms": 160.6554390000383,
+      "ms": 2094.7
+    },
+    {
+      "id": "test_es_fear_long",
+      "lang": "es",
+      "length": "long",
+      "split": "test_final",
+      "expected": "fear",
+      "run": 2,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "love",
+        "optimism"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> Siento mucho lo que viviste. <love:0.8> Es natural que sigas sintiendo ese miedo. <optimism:0.6> Poco a poco podemos trabajar para que te sientas más segura.",
+      "ttft_ms": 221.73863500029256,
+      "ms": 2050.9
+    },
+    {
+      "id": "dev_en_fear_short",
+      "lang": "en",
+      "length": "short",
+      "split": "dev",
+      "expected": "fear",
+      "run": 2,
+      "pred": "fear",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "sadness"
+      ],
+      "raw": "<user:fear> <sadness:0.8> Oh my. I am so sorry you went through that. <sadness:0.7> It sounds like a truly frightening experience. <sadness:0.6> Please, try to take a few deep breaths now.",
+      "ttft_ms": 108.41945999982272,
+      "ms": 1909.9
+    },
+    {
+      "id": "dev_en_fear_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "fear",
+      "run": 2,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:0.9> I am so sorry you are going through this. <sadness:0.8> That feeling of not knowing is truly awful. <love:0.9> Please know that I am here for you right now.",
+      "ttft_ms": 156.12803500062,
+      "ms": 2033.2
+    },
+    {
+      "id": "test_en_fear_long",
+      "lang": "en",
+      "length": "long",
+      "split": "test_final",
+      "expected": "fear",
+      "run": 2,
+      "pred": "sadness",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "sadness",
+        "sadness",
+        "love"
+      ],
+      "raw": "<user:sadness> <sadness:0.8> Oh, I'm so sorry you went through that. <sadness:0.7> That sounds absolutely terrifying. <love:0.9> It's completely understandable that those memories still feel so real.",
+      "ttft_ms": 209.41987300011533,
+      "ms": 2060.2
+    },
+    {
+      "id": "test_es_neutral_short",
+      "lang": "es",
+      "length": "short",
+      "split": "test_final",
+      "expected": "neutral",
+      "run": 2,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:0.7> Entendido. Te recuerdo que el jueves a las diez es la cita. <neutral:0.7> Necesitas llevar el informe en papel y la presentación en una memoria USB.",
+      "ttft_ms": 122.77225100024225,
+      "ms": 1645.3
+    },
+    {
+      "id": "dev_es_neutral_medium",
+      "lang": "es",
+      "length": "medium",
+      "split": "dev",
+      "expected": "neutral",
+      "run": 2,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral",
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:0.0> Gracias por la información. <neutral:0.5> Es útil saber los cambios de horario y la nueva ubicación de la panadería.",
+      "ttft_ms": 165.73899100058043,
+      "ms": 1405.3
+    },
+    {
+      "id": "dev_es_neutral_long",
+      "lang": "es",
+      "length": "long",
+      "split": "dev",
+      "expected": "neutral",
+      "run": 2,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:1.0> Entendido. Parece un proceso bastante claro para renovar la licencia.",
+      "ttft_ms": 222.1100259994273,
+      "ms": 1028.8
+    },
+    {
+      "id": "test_en_neutral_short",
+      "lang": "en",
+      "length": "short",
+      "split": "test_final",
+      "expected": "neutral",
+      "run": 2,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:1.0> Understood. So the delivery window is Wednesday morning, nine to noon.",
+      "ttft_ms": 122.99258199982432,
+      "ms": 950.4
+    },
+    {
+      "id": "dev_en_neutral_medium",
+      "lang": "en",
+      "length": "medium",
+      "split": "dev",
+      "expected": "neutral",
+      "run": 2,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:0.8> Got it. So the report has three regions, and the page numbers reset each time.",
+      "ttft_ms": 155.71570300016901,
+      "ms": 1089.3
+    },
+    {
+      "id": "dev_en_neutral_long",
+      "lang": "en",
+      "length": "long",
+      "split": "dev",
+      "expected": "neutral",
+      "run": 2,
+      "pred": "neutral",
+      "user_tag_ok": true,
+      "assistant_starts_with_tag": true,
+      "assistant_emotions": [
+        "neutral"
+      ],
+      "raw": "<user:neutral> <neutral:1.0> Okay, I have noted the maintenance schedule for next month. <neutral:1.0> Water will be off for floors three to seven on the first Tuesday morning. <neutral:1.0> The east wing elevator needs servicing the next Thursday.",
+      "ttft_ms": 215.09570200032613,
+      "ms": 2261.6
+    }
+  ]
+}

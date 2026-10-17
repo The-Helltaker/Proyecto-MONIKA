@@ -239,16 +239,13 @@ class TestGrammar(unittest.TestCase):
 
 
 class TestPrompt(unittest.TestCase):
-    def test_user_emotion_gate(self):
-        ev = lambda e, c: EmotionEvent(e, c, 'user_text')
+    def test_language_prefix(self):
         self.assertEqual(format_user_message('hola'), 'hola')
-        self.assertEqual(format_user_message('hola', ev('sadness', 0.5)), 'hola')
-        self.assertEqual(format_user_message('hola', ev('neutral', 0.99)), 'hola')
-        self.assertEqual(format_user_message('hola', ev('sadness', 0.812)),
-                         '[emoción del usuario: sadness (0.81)]\nhola')
-        self.assertEqual(format_user_message('hi', ev('joy', 0.9), lang='en'),
-                         '[idioma: English]\n[emoción del usuario: joy (0.90)]\nhi')
         self.assertEqual(format_user_message('hola', lang='es'), '[idioma: español]\nhola')
+        self.assertEqual(format_user_message('hi', lang='en'), '[idioma: English]\nhi')
+        self.assertEqual(format_user_message('', lang='es'), '[idioma: español]')
+        with self.assertRaises(TypeError):        # la emoción del usuario ya no se inyecta
+            format_user_message('hola', EmotionEvent('joy', 0.9, 'user_text'))
 
     def test_system_prompt_has_persona_and_repertoire(self):
         text = build_system_prompt('Eres MONIKA.', Repertoire.load())
@@ -261,16 +258,14 @@ class TestTagEval(ModelFileCase):
     def test_end_to_end_scoring(self):
         FakeBackend.pieces = ['<think>ok</think>', '<jo', 'y> ¡Qué', ' bien! ', '<sadness:0.6>',
                               ' Pero te', ' extrañarán [love].']
-        sc = {'id': 't', 'lang': 'es', 'kind': 'mixed', 'user': 'x', 'plausible': ['joy'],
-              'user_emotion': {'emotion': 'joy', 'confidence': 0.9}}
+        sc = {'id': 't', 'lang': 'es', 'kind': 'mixed', 'user': 'x', 'plausible': ['joy']}
         r = tag_eval.run_scenario(self.llm(), self.rep, 'sys', sc, tag_eval.pseudo_tag_re(self.rep))
         self.assertTrue(r['starts_with_tag'])
         self.assertEqual(r['emotions'], ['joy', 'sadness'])
         self.assertEqual((r['n_tags'], r['n_valid_tags'], r['n_emotion_changes']), (2, 2, 1))
         self.assertEqual(r['pseudo_tags'], ['[love]'])
         self.assertTrue(r['first_plausible'])
-        self.assertEqual(FakeBackend.calls[-1]['messages'][1]['content'],
-                         '[idioma: español]\n[emoción del usuario: joy (0.90)]\nx')
+        self.assertEqual(FakeBackend.calls[-1]['messages'][1]['content'], '[idioma: español]\nx')
         self.assertIsNotNone(r['first_event_ms'])
 
     def test_scoring_flags_bad_format(self):

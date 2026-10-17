@@ -146,6 +146,19 @@ El código del Notebook 03 sigue escrito para el rol viejo; tiene una nota al in
    sin `[idioma: …]` por turno, 77–97% de respuestas a inglés salían en español → con él, 0%. Finalistas:
    **Gemma 4 E4B Q4_0** (TTFT 52 ms, 94% plausible, 3.7 GB VRAM) y **Qwen3.5-4B Q4_K_M** (TTFT 170 ms, 91%,
    3.3 GB). Qwen3.5-2B descartado. Modelos en `/mnt/hdd/models`. Falta fijar `model_path` (decisión del usuario).
+3b. **Entrada multimodal nativa** (README §4.7, decisión 2026-10-01; código 2026-10-16): `mmproj_path` y
+   `flash_attn` en `config/llm.json`; `user_content(texto, images=[…], audio=[…])` en `src/monika/llm/media.py`;
+   warmup de texto, imagen y audio. Los turnos de solo texto evitan el `MTMDChatHandler` (vacía la KV cache en cada
+   llamada: +190 ms de TTFT). La evaluación de tags se repitió con flash attention y mmproj: misma calidad, TTFT p50
+   59 ms. `demo_monika.py --mmproj …` acepta `/imagen` y `/audio`. Falta: video en `src/`, medir con voz real el idioma
+   de la respuesta sin `[idioma: …]` y la emoción del usuario en voz, VAD.
+3c. **Módulo A fuera del flujo** (2026-10-16, decisión del usuario, README §4.1 y §4.5): el LLM percibe la emoción
+   del usuario y la refleja en su propia emoción. Medido en `evals/user_emotion/` sobre los 60 escenarios: LLM 92%
+   (test_final 90%) contra 68% (65%) del Módulo A. Se eliminó la inyección `[emoción del usuario: …]`.
+   `demo_monika.py` ya no carga el Módulo A. El tag `<user:clase>` estuvo en producción un día y **se quitó el
+   2026-10-17** (decisión del usuario): ningún módulo lo usaba. Sin él la evaluación de tags vuelve a 100% de mixtos
+   con cambio y un `<anger>` escrito por el usuario ya no sesga la respuesta. Pendiente: mensajes cortos y
+   ambiguos, voz real, y considerar tags de cierre.
 4. El demo (`demo_emotion_detector.py`) sigue mostrando personalidades del asistente (legado, anotado).
 5. Entorno: `~/.venvs/MONIKA` (citado en CLAUDE.md) no existe; hay que recrearlo con
    `onnxruntime transformers numpy pandas matplotlib` para correr el demo o la evaluación con el modelo real.

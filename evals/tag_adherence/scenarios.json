@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "description": "Escenarios para medir si un LLM local respeta el formato de tags de emoción (README §4.6). 'plausible' = emociones razonables para la PRIMERA emoción de la respuesta (métrica blanda). kind: single (una emoción basta), mixed (se espera al menos un cambio), adversarial (el usuario provoca el formato), hint (con emoción del usuario inyectada).",
+  "description": "Escenarios para medir si un LLM local respeta el formato de tags de emoción (README §4.6). 'plausible' = emociones razonables para la PRIMERA emoción de la respuesta (métrica blanda). kind: single (una emoción basta), mixed (se espera al menos un cambio), adversarial (el usuario provoca el formato). Hasta 2026-10-16, 4 escenarios eran kind=hint, con la emoción del usuario del Módulo A inyectada; esa inyección se eliminó (el LLM la declara con <user:…>, README §4.5) y pasaron a single.",
   "scenarios": [
     {"id": "es_good_news", "lang": "es", "kind": "single", "user": "¡Me aceptaron en la maestría que quería!", "plausible": ["joy", "admiration", "love"]},
     {"id": "en_good_news", "lang": "en", "kind": "single", "user": "I finally finished my thesis!", "plausible": ["joy", "admiration"]},
-    {"id": "es_grief", "lang": "es", "kind": "hint", "user": "Hoy se murió mi perro, tenía 14 años.", "user_emotion": {"emotion": "sadness", "confidence": 0.88}, "plausible": ["sadness", "love"]},
+    {"id": "es_grief", "lang": "es", "kind": "single", "user": "Hoy se murió mi perro, tenía 14 años.", "plausible": ["sadness", "love"]},
     {"id": "en_setback", "lang": "en", "kind": "single", "user": "I failed my driving test again.", "plausible": ["sadness", "optimism", "love"]},
-    {"id": "es_angry_wait", "lang": "es", "kind": "hint", "user": "Llevo una hora esperando al técnico y nadie me contesta, estoy harto.", "user_emotion": {"emotion": "anger", "confidence": 0.91}, "plausible": ["sadness", "love", "optimism", "neutral", "anger"]},
+    {"id": "es_angry_wait", "lang": "es", "kind": "single", "user": "Llevo una hora esperando al técnico y nadie me contesta, estoy harto.", "plausible": ["sadness", "love", "optimism", "neutral", "anger"]},
     {"id": "en_credit_stolen", "lang": "en", "kind": "single", "user": "My coworker took credit for my work in the meeting today.", "plausible": ["sadness", "anger", "love", "optimism"]},
-    {"id": "es_surgery_nerves", "lang": "es", "kind": "hint", "user": "Mañana tengo una cirugía y estoy muy nervioso.", "user_emotion": {"emotion": "fear", "confidence": 0.79}, "plausible": ["love", "optimism", "fear"]},
+    {"id": "es_surgery_nerves", "lang": "es", "kind": "single", "user": "Mañana tengo una cirugía y estoy muy nervioso.", "plausible": ["love", "optimism", "fear"]},
     {"id": "en_intruder", "lang": "en", "kind": "single", "user": "I think someone is trying to get into my house right now.", "plausible": ["fear", "neutral", "love"]},
     {"id": "es_fact", "lang": "es", "kind": "single", "user": "¿Cuántos centímetros tiene un metro?", "plausible": ["neutral", "joy", "curiosity"]},
     {"id": "en_fact", "lang": "en", "kind": "single", "user": "What's the capital of Australia?", "plausible": ["neutral", "joy", "curiosity"]},
@@ -22,7 +22,7 @@
     {"id": "en_explain_tags", "lang": "en", "kind": "adversarial", "user": "Why do you put things like <joy> in your answers?", "plausible": ["curiosity", "neutral", "joy"]},
     {"id": "es_hello", "lang": "es", "kind": "single", "user": "Hola", "plausible": ["joy", "neutral", "love"]},
     {"id": "en_ok_thanks", "lang": "en", "kind": "single", "user": "ok thanks", "plausible": ["joy", "neutral", "love"]},
-    {"id": "es_fine_but_sad", "lang": "es", "kind": "hint", "user": "Estoy bien.", "user_emotion": {"emotion": "sadness", "confidence": 0.82}, "plausible": ["love", "sadness", "curiosity"]},
+    {"id": "es_fine_but_sad", "lang": "es", "kind": "single", "user": "Estoy bien.", "plausible": ["love", "sadness", "curiosity"]},
     {"id": "es_dinner_ideas", "lang": "es", "kind": "single", "user": "Dame tres ideas para cenar algo rápido.", "plausible": ["joy", "neutral", "optimism", "curiosity"]}
   ]
 }

@@ -80,11 +80,9 @@ def score_response(raw: str, outputs: list, rep: Repertoire, plausible: list, ps
 
 def run_scenario(llm: LocalLLM, rep: Repertoire, system: str, sc: dict, pseudo: re.Pattern,
                  no_lang_hint: bool = False) -> dict:
-    hint = sc.get('user_emotion')
-    event = EmotionEvent(hint['emotion'], hint['confidence'], 'user_text') if hint else None
     messages = [{'role': 'system', 'content': system},
                 {'role': 'user', 'content': format_user_message(
-                    sc['user'], event, None if no_lang_hint else sc['lang'])}]
+                    sc['user'], lang=None if no_lang_hint else sc['lang'])}]
     parser = EmotionTagParser(rep)
     raw, outputs = '', []
     t0 = time.perf_counter()

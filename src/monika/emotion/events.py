@@ -1,8 +1,9 @@
 """Contrato común EmotionEvent (README §4.5).
 
-Lo emiten el Emotion Tag Parser (source="assistant_tag") y los Módulos A
-("user_text") y C ("user_voice"). Mismo esquema que el EmotionEvent de
-`Modulo A/demo_emotion_detector.py`; unificar cuando el detector pase a src/.
+Lo emite el Emotion Tag Parser (source="assistant_tag"). "user_text" / "user_voice" quedan en el
+contrato, pero hoy nada los emite: el Módulo A salió del flujo el 2026-10-16 y el tag <user:…>
+se quitó el 2026-10-17 (README §4.5). Mismo esquema que el EmotionEvent de
+`Modulo A/demo_emotion_detector.py`.
 """
 import time
 from dataclasses import dataclass, field

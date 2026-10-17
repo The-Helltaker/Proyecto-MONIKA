@@ -6,7 +6,7 @@
 
 DOCUMENTO DE ARQUITECTURA Y DISEÑO DEL SISTEMA
 
-Versión 1.4  ·  Septiembre 2026 (v1.0 Abril 2026)
+Versión 1.5  ·  Octubre 2026 (v1.0 Abril 2026)
 
 **\[ PRIVADO — USO PERSONAL \]**
 
@@ -49,6 +49,8 @@ Versión 1.4  ·  Septiembre 2026 (v1.0 Abril 2026)
   4.5 Emoción del asistente — Tags inline del LLM
 
   4.6 LLM local dentro del proceso
+
+  4.7 Entrada multimodal nativa del LLM (voz, imagen, video)
 
 **5\.** Tool Calling y Herramientas Externas	11
 
@@ -148,7 +150,7 @@ El sistema se compone de capas bien definidas que procesan la entrada del usuari
 
 **NOTE:** *Diagrama de arquitectura: insertar imagen exportada del diagrama SVG aquí. (Ver diagrama en el chat de diseño)*
 
-**NOTE:** *Diagramas vigentes (2026-09-30): Documentacion/arquitectura\_sistema\_asistente\_avatar\_v6.svg (sistema completo) y Documentacion/module\_a\_user\_emotion.svg (Módulo A). Documento Word vigente: Documentacion/Arquitectura\_Asistente\_Holografico\_v5.docx (generado desde este README). Los diagramas v5, module\_a\_updated\_dual\_output.svg y el .docx v4 son anteriores al cambio de rol del Módulo A y se conservan solo como histórico.*
+**NOTE:** *Diagramas vigentes (2026-09-30): Documentacion/arquitectura\_sistema\_asistente\_avatar\_v6.svg (sistema completo) y Documentacion/module\_a\_user\_emotion.svg (Módulo A). Documento Word vigente: Documentacion/Arquitectura\_Asistente\_Holografico\_v5.docx (generado desde este README). Los diagramas v5, module\_a\_updated\_dual\_output.svg y el .docx v4 son anteriores al cambio de rol del Módulo A y se conservan solo como histórico. Los diagramas v6 y el .docx v5 son anteriores a la decisión de entrada multimodal nativa (4.7, 2026-10-01): todavía muestran STT y Módulo C.*
 
 ## **\> 3.1 Descripción del flujo principal**
 
@@ -156,21 +158,19 @@ El flujo base (sin módulos opcionales de Computer Vision) opera así:
 
 ▸ El usuario habla o escribe al asistente.
 
-▸ El módulo Speech to Text convierte la voz a texto.
+▸ Si habla, un detector de actividad de voz (VAD) corta su turno y el audio entra **directo al LLM**, sin pasar a texto (sección 4.7). Ya no hay módulo Speech to Text ni Módulo C en el flujo base.
 
-▸ En paralelo, el Módulo C analiza el audio del usuario para detectar su estado emocional.
+▸ Si escribe, el texto va directo al LLM. Desde el 2026-10-16 no hay un clasificador aparte para la emoción del usuario: la percibe el propio LLM, en texto y en voz (4.1, 4.5).
 
-▸ El Módulo A clasifica la emoción del texto del usuario (escrito o transcrito por el STT).
-
-▸ El LLM recibe el texto del usuario más su contexto emocional (Módulos A y C) y genera una respuesta. La respuesta lleva tags de emoción inline (`<joy> Texto… <neutral> Texto…`) tomados del repertorio configurado (ver sección 4.5).
+▸ El LLM recibe el mensaje del usuario (texto o audio, y opcionalmente una imagen) y genera una respuesta. La respuesta lleva tags de su propia emoción inline, que ya reflejan lo que percibe en el usuario (`<joy> Texto… <neutral> Texto…`) tomados del repertorio configurado (ver sección 4.5).
 
 ▸ Si la respuesta requiere una herramienta externa, el Orquestador gestiona la llamada y devuelve el resultado al LLM.
 
-▸ El Emotion Tag Parser extrae los tags del stream del LLM, entrega el texto limpio por segmentos al TTS Engine (cada segmento con su tono de voz) y emite un EmotionEvent por cada cambio de emoción al Avatar Controller (expresión visual).
+▸ El Emotion Tag Parser extrae los tags del stream del LLM, entrega el texto limpio por segmentos al TTS Engine (cada segmento con su tono de voz) y emite al Avatar Controller un EmotionEvent por cada cambio de emoción del asistente.
 
 ▸ El módulo Text to Speech convierte cada segmento a voz con la emoción correspondiente; el Módulo B sincroniza el movimiento labial con el audio.
 
-▸ El Avatar Controller recibe señales del Emotion Tag Parser (emoción del asistente), de los Módulos A y C (emoción del usuario, para reacciones empáticas) y del Módulo B (visemas), y orquesta el estado visual del modelo 3D.
+▸ El Avatar Controller recibe señales del Emotion Tag Parser (emoción del asistente y del usuario, esta para reacciones empáticas) y del Módulo B (visemas), y orquesta el estado visual del modelo 3D.
 
 ▸ El motor de render muestra el avatar con las animaciones, expresiones y gestos correspondientes.
 
@@ -186,6 +186,8 @@ El sistema completo debe correr localmente en hardware de consumo. Estrategias p
 
 ▸ **Los módulos de visión se activan al recibir una pregunta visual, no en video continuo.**CV bajo demanda:
 
+▸ **La voz entra directo al LLM: no hay una etapa de transcripción en serie antes de generar (4.7).**Sin STT:
+
 ▸ **Modelos GGUF cuantizados cargados en el mismo proceso con llama.cpp (llama-cpp-python, backend Vulkan), sin servidor ni puertos (4.6).**LLM cuantizado:
 
 # **// 4\. MÓDULOS DEL SISTEMA**
@@ -193,6 +195,30 @@ El sistema completo debe correr localmente en hardware de consumo. Estrategias p
 ## **\> 4.1 Módulo A — Detección de emociones en texto del usuario**
 
 **ℹ**  *Módulo principal para el proyecto de clase.*
+
+**DECISIÓN (2026-10-16) — El Módulo A sale del flujo en ejecución.** La emoción del usuario la percibe el propio LLM y la refleja en su respuesta (4.5). Del 2026-10-16 al 2026-10-17 la declaraba con un tag `<user:emoción>`; se quitó porque ningún módulo lo usaba (4.5). El modelo entrenado, su evaluación y el paper se conservan como trabajo del proyecto de clase; el código sigue en Modulo A/, pero MONIKA ya no lo carga.
+
+*Razón, medida en evals/user\_emotion/ (2026-10-16, Gemma 4 E4B, mismos 60 escenarios y 10 clases del set manual):*
+
+| Método | test\_final (20) | dev (40) | pooled (60) | EN / ES | Latencia |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| Módulo A (DistilBERT INT8, protocolo de eval\_active\_model.py) | 65% | 70% | 68% | 73% / 63% | 9 ms CPU |
+| LLM como clasificador (prompt dedicado, temperatura 0\) | 100% | 100% | 100% | 100% / 100% | 90 ms |
+| **LLM con `<user:…>` dentro de su respuesta normal (temperatura 0.7, 3 corridas)** | **90% (85–95%)** | **93%** | **92%** | **90% / 93%** | \+45 ms de TTFT |
+
+◆  **Calidad:** el LLM acierta 92% contra 68%, y cubre también la voz (4.7), donde el Módulo A no tiene texto que clasificar. Con el tag, el formato fue válido en el 100% de las respuestas y los tags del asistente no se afectaron (100% empiezan con un tag válido). Errores restantes, entre clases vecinas: fear → sadness (8 de 15), admiration → love, optimism → joy.
+
+◆  **Velocidad:** el tag agrega unos pocos tokens antes de la respuesta: TTFT p50 \~104 ms contra \~59 ms. Se compensa con un modelo menos que cargar y ejecutar. (El tag se quitó el 2026-10-17, 4.5.)
+
+◆  **Seguridad de los datos:** sin cambio; todo sigue en el mismo proceso.
+
+◆  **Límite de la medición:** el 100% del clasificador indica que el set es fácil para un LLM (relatos explícitos en primera persona). Faltan mensajes cortos y ambiguos y voz real.
+
+◆  Con el mismo protocolo, el Módulo A dio 65% en test\_final contra el 60.0% publicado (1 escenario). Lo más probable es la versión de onnxruntime del entorno recreado; no se confirmó para no sobrescribir las latencias del paper. Las cifras del paper no cambian.
+
+◆  Bug conocido, no corregido porque el módulo sale del flujo: `classify()` devuelve None con textos de ≥128 tokens que terminan en puntuación si la inferencia intermedia queda bajo el confidence\_floor (consume el buffer sin emitir).
+
+Lo que sigue en esta sección describe el módulo como quedó para el proyecto de clase.
 
 **DECISIÓN (2026-09-30) — Cambio de rol del Módulo A.** El Módulo A deja de clasificar el texto generado por el LLM y pasa a clasificar el **texto del usuario**.
 
@@ -203,9 +229,9 @@ En cambio, la emoción del usuario no la da el LLM gratis. Para eso un clasifica
 | MÓDULO | A — Detección de emociones en texto del usuario |
 | :---- | :---- |
 | **Tipo de problema** | Clasificación |
-| **Input** | Texto del usuario — escrito, o transcripción del STT (mensaje completo) |
+| **Input** | Texto escrito del usuario (mensaje completo). Con entrada por voz no hay transcripción: ver 4.7 |
 | **Output** | EmotionEvent {"emotion": str, "confidence": float, "timestamp_ms": float, "source": "user_text"} |
-| **Destinos del output** | LLM (contexto de sistema: 'El usuario parece frustrado') \+ Avatar Controller (reacción empática) |
+| **Destinos del output** | Fuera del flujo desde 2026-10-16. Antes: LLM (contexto de sistema: 'El usuario parece frustrado') \+ Avatar Controller (reacción empática) |
 | **Dataset** | GoEmotions — Google Research (Demszky et al., ACL 2020\) \+ traducción ES (mrm8488/go\_emotions-es-mt) |
 | **Modelo base** | distilbert-base-multilingual-cased fine-tuneado \+ ONNX Runtime INT8 |
 | **Clases** | 10 (colapsadas desde las 28 originales de GoEmotions) |
@@ -221,9 +247,9 @@ Entrada:
 
 Salida: EmotionEvent con el contrato común de la sección 4.5, con source = "user_text".
 
-**— Inyección al LLM**
+**— Inyección al LLM (histórico)**
 
-La emoción del usuario se agrega como contexto del turno, por ejemplo `[emoción del usuario: sadness (0.81)]`, solo si confidence ≥ confidence\_floor (0.65, el mismo umbral que ya usa el detector). Por debajo del umbral, o con neutral, no se inyecta nada, para no sesgar al LLM con predicciones dudosas. El LLM la toma como una pista, no como un hecho: el modelo acierta \~60–67% en el set manual (ver Estado actual).
+*Obsoleto desde 2026-10-16: el LLM percibe la emoción del usuario por sí mismo.* La emoción del usuario se agregaba como contexto del turno, por ejemplo `[emoción del usuario: sadness (0.81)]`, solo si confidence ≥ confidence\_floor (0.65, el mismo umbral que ya usa el detector). Por debajo del umbral, o con neutral, no se inyecta nada, para no sesgar al LLM con predicciones dudosas. El LLM la toma como una pista, no como un hecho: el modelo acierta \~60–67% en el set manual (ver Estado actual).
 
 **— Estado actual (2026-09-30)**
 
@@ -235,7 +261,7 @@ La emoción del usuario se agrega como contexto del turno, por ejemplo `[emoció
 
 **— Fusión con el Módulo C**
 
-Cuando ambos estén disponibles, el Módulo A (qué dice el usuario) y el Módulo C (cómo lo dice) se combinan antes de inyectarse al LLM. Por ejemplo, "está bien" con voz tensa → la emoción de voz tiene prioridad. La regla de fusión queda pendiente (sección 9) hasta que exista el Módulo C.
+*En pausa desde 2026-10-01: el Módulo C podría no implementarse si el LLM percibe la emoción directamente del audio (4.7).* Si se implementa, cuando ambos estén disponibles, el Módulo A (qué dice el usuario) y el Módulo C (cómo lo dice) se combinan antes de inyectarse al LLM. Por ejemplo, "está bien" con voz tensa → la emoción de voz tiene prioridad. La regla de fusión queda pendiente (sección 9) hasta que exista el Módulo C.
 
 **— Estrategia de timing con el TTS (histórico)**
 
@@ -435,6 +461,8 @@ THRESHOLDS \= {'disgust': 0.68}
 
 **NOTE:** *Tercera opción para el proyecto de clase. Detecta el estado emocional del usuario desde su audio.*
 
+**EN PAUSA (2026-10-01).** Con la entrada multimodal nativa (4.7) el LLM escucha el audio del usuario, tono incluido. Si una medición muestra que percibe bien la emoción de la voz, este módulo no se implementa. Lo que sigue es el diseño original.
+
 | MÓDULO | C — Detección de emociones en voz |
 | :---- | :---- |
 | **Tipo de problema** | Clasificación |
@@ -459,7 +487,7 @@ Capa completamente opcional. El sistema funciona perfectamente sin estos módulo
 | **Input** | Feed de cámara de hardware — activable/desactivable por el usuario |
 | **Output** | Imagen procesada o descripción visual → al LLM como contexto multimodal |
 | **Caso de uso** | '¿Cómo me queda esta camisa?' con cámara activa |
-| **Enfoque técnico** | LLM multimodal (LLaVA, Moondream) o módulo CV separado que genera descripción textual |
+| **Enfoque técnico** | **Decidido (2026-10-01):** visión nativa del LLM (Gemma 4 E4B, sección 4.7), sin modelo de visión aparte |
 | **Procesamiento** | Bajo demanda por frame — no video continuo |
 | **Restricción crítica** | Sin cámara activa → el LLM responde que no puede ver. NUNCA genera respuestas visuales inventadas. |
 
@@ -483,7 +511,7 @@ Capa completamente opcional. El sistema funciona perfectamente sin estos módulo
 | **Tipo** | Determinista (sin ML) |
 | **Input** | Stream de tokens del LLM con tags inline |
 | **Output 1** | Segmentos de texto limpio \+ emoción → TTS Engine |
-| **Output 2** | EmotionEvent por cada cambio de emoción → Avatar Controller |
+| **Output 2** | EmotionEvent por cada cambio de emoción del asistente → Avatar Controller |
 | **Configuración** | config/emotions.json — repertorio de emociones (fuente única; ruta sobrescribible con MONIKA\_EMOTIONS\_CONFIG) |
 | **Implementación** | src/monika/emotion/tag\_parser.py (EmotionTagParser: feed(chunk) / finish(), callbacks on\_emotion / on\_segment) · prompt.py genera el bloque del system prompt |
 
@@ -513,9 +541,33 @@ La lista de emociones que ve el LLM se genera desde este archivo, nunca se hardc
 
 **RULE:** Agregar una emoción no requiere reentrenar nada, pero sí requiere que exista su expresión en el avatar y su estilo en el TTS. Una emoción sin assets no se habilita (enabled: false). El repertorio real es el que el avatar y el TTS saben representar.
 
+**— Emoción del usuario: sin tag propio (decisión 2026-10-17)**
+
+El LLM percibe la emoción del usuario (texto o voz) y la refleja en **su propia** emoción y en lo que dice: si el usuario está triste, responde `<love:0.8> Lo siento mucho, aquí estoy contigo.` No hay un tag ni un EmotionEvent aparte para el usuario.
+
+◆  Del 2026-10-16 al 2026-10-17 el LLM empezaba cada respuesta con `<user:clase>`. Se quitó porque ningún módulo lo consume: el avatar y el TTS usan la emoción del asistente, que ya es la reacción empática. Tampoco servía para que el avatar reaccionara mientras escucha, porque el tag llega al inicio de la respuesta, junto con el del asistente.
+
+◆  **Tres pilares:** *seguridad*, no se genera un registro del estado emocional del usuario; *velocidad*, unos 5 tokens menos antes de la primera palabra hablada (la diferencia no se midió aparte); *calidad*, la emoción del asistente mejora al quitarlo (re-medición abajo).
+
+◆  Lo que sí se conserva es la medición de que el LLM percibe la emoción del usuario (92% contra 68% del Módulo A, 4.1), en evals/user\_emotion/, que usa el tag solo como forma de medir.
+
+◆  **Re-medición sin `<user:…>`** (evals/tag\_adherence/, 2026-10-17, Gemma 4 E4B con flash attention y mmproj, 22 escenarios × 3):
+
+| Corrida | 1ª emoción plausible | Mixtos con cambio | Tags válidos | Idioma equivocado | TTFT p50 |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| 2026-10-16, con emoción del Módulo A inyectada | 92.4% | 100% | 100% | 0% | 59 ms |
+| 2026-10-17, con `<user:…>` | 86.4% | 66.7% | 100% | 0% | 50 ms |
+| **2026-10-17, sin `<user:…>` (actual)** | **89.4%** | **100%** | **100%** | **0%** | **49 ms** |
+
+La diferencia con la primera corrida es un solo escenario: "Estoy bien." (es\_fine\_but\_sad, 1 de 3), que tenía inyectada una tristeza que el texto no contiene; sin ella el LLM lee el texto tal cual. El escenario del tag escrito por el usuario vuelve a 2 de 3 plausibles, sin respuestas enojadas.
+
+◆  **Tag escrito por el usuario:** con `<user:…>`, un `<anger>` escrito a propósito llevaba al LLM a declarar `<user:anger>` y responder enojado (3 de 3). Sin el tag del usuario ya no pasa (0 de 3 respuestas enojadas). Además solo podía ocurrir con texto escrito; con voz no aplica.
+
+◆  **Consideración abierta: tags de cierre.** Hoy un tag aplica hasta el siguiente tag o el fin del turno; no hay cierre (`</joy>`). Un cierre podría servir si un día una emoción debe aplicar solo a un fragmento y volver a la anterior sin que el LLM la repita. Por ahora no se ve necesario (sección 9.1).
+
 **— Contrato común del EmotionEvent**
 
-Lo emiten el Emotion Tag Parser y los Módulos A y C; el Avatar Controller distingue el origen por source.
+Hoy lo emite solo el Emotion Tag Parser (source = "assistant\_tag"). Los valores "user\_text" / "user\_voice" quedan en el contrato para un emisor futuro de la emoción del usuario (antes los Módulos A y C, y del 2026-10-16 al 2026-10-17 el tag `<user:…>`).
 
 {"emotion": "str", "confidence": 0.0, "timestamp_ms": 0.0, "source": "assistant_tag | user_text | user_voice"}
 
@@ -539,8 +591,6 @@ Para source = "assistant_tag", confidence es la intensidad del tag.
 
 ◆  **Origen de los tags:** el parser solo procesa la salida del LLM. Si el usuario escribe algo como `<anger>`, llega al LLM como texto normal y nunca se interpreta como evento.
 
-◆  **Fallback opcional:** si el LLM no emite ningún tag en todo un turno, el Módulo A puede clasificar el texto generado como respaldo, con su interfaz push/flush original.
-
 ## **\> 4.6 LLM local dentro del proceso**
 
 **DECISIÓN (2026-10-01).** El LLM se carga **dentro del mismo proceso** de MONIKA con llama-cpp-python (motor llama.cpp, modelos GGUF). No hay servidor ni puerto. Reemplaza el diseño inicial con servidor HTTP local (descartado el mismo día). Justificación por los tres pilares:
@@ -558,9 +608,9 @@ Para source = "assistant_tag", confidence es la intensidad del tag.
 | COMPONENTE | LLM local |
 | :---- | :---- |
 | **Implementación** | src/monika/llm/engine.py — LocalLLM(cfg, repertorio).stream(messages) → Iterator\[str\] |
-| **Configuración** | config/llm.json (model\_path, n\_gpu\_layers, n\_ctx, temperature, max\_tokens, use\_grammar, seed, persona); sobrescribible con MONIKA\_LLM\_MODEL\_PATH y MONIKA\_LLM\_CONFIG |
+| **Configuración** | config/llm.json (model\_path, mmproj\_path, flash\_attn, n\_gpu\_layers, n\_ctx, temperature, max\_tokens, use\_grammar, seed, persona); sobrescribible con MONIKA\_LLM\_MODEL\_PATH, MONIKA\_LLM\_MMPROJ\_PATH y MONIKA\_LLM\_CONFIG |
 | **Modelos** | Archivos .gguf fuera del repo (por espacio, en /mnt/hdd en el equipo de desarrollo) |
-| **Input** | Lista de mensajes {role, content} (system \+ historial \+ usuario) |
+| **Input** | Lista de mensajes {role, content} (system \+ historial \+ usuario). content es texto, o una lista de partes con imagen/audio si hay mmproj (4.7) |
 | **Output** | Stream de fragmentos de texto → Emotion Tag Parser (4.5) |
 
 **— Gramática GBNF de tags (src/monika/emotion/grammar.py)**
@@ -573,15 +623,15 @@ Se genera desde config/emotions.json y restringe el muestreo a `<emocion[:intens
 
 ◆  System prompt = personalidad (texto libre) \+ bloque de emociones generado desde config/emotions.json (4.5).
 
-◆  **Idioma por turno:** cada mensaje del usuario lleva `[idioma: English]` / `[idioma: español]` (en producción lo da el STT, que detecta el idioma). Medido: sin esta marca, con el system prompt en español, el 77–97% de las respuestas a mensajes en inglés salían en español; con ella, 0% en Qwen3.5-4B y Gemma 4 E4B.
+◆  **Idioma por turno:** cada mensaje del usuario lleva `[idioma: English]` / `[idioma: español]` (con texto escrito, la interfaz o un detector de idioma; con voz, ver 4.7). Medido: sin esta marca, con el system prompt en español, el 77–97% de las respuestas a mensajes en inglés salían en español; con ella, 0% en Qwen3.5-4B y Gemma 4 E4B.
 
-◆  La emoción del usuario (Módulos A/C) se agrega al mensaje del usuario como `[emoción del usuario: sadness (0.81)]`, solo si pasa el gate de 4.1 (conf ≥ 0.65 y ≠ neutral).
+◆  La emoción del usuario ya no se inyecta en el mensaje (antes `[emoción del usuario: sadness (0.81)]`, del Módulo A): el LLM la percibe por sí mismo y la refleja en su respuesta (4.5).
 
 ◆  Los mensajes del asistente se guardan en el historial con sus tags (4.5).
 
 **— Warmup al cargar**
 
-El backend Vulkan compila sus shaders en el primer uso (\~20 s medidos en la RTX 4060 Ti). Por eso el motor hace una generación mínima al cargar (warmup, activado por defecto): el costo se paga al arrancar MONIKA y no en el primer mensaje del usuario. Por la misma razón, en el dispositivo final el modelo debe estar en almacenamiento SSD: cargarlo desde un disco mecánico tomó \~20 s.
+El backend Vulkan compila sus shaders en el primer uso (\~20 s medidos en la RTX 4060 Ti). Por eso el motor hace una generación mínima al cargar (warmup, activado por defecto): el costo se paga al arrancar MONIKA y no en el primer mensaje del usuario. Con mmproj (4.7) el warmup cubre las tres modalidades (texto, una imagen y un audio de 1 s generados en memoria); el tiempo de cada una queda en `LocalLLM.warmup_by_modality`. Por la misma razón, en el dispositivo final el modelo debe estar en almacenamiento SSD: cargarlo desde un disco mecánico tomó \~20 s.
 
 **— Bloques de razonamiento**
 
@@ -612,6 +662,68 @@ Antes de elegir el modelo se mide, con escenarios fijos EN/ES, con y sin gramát
 | Gemma 4 E4B Q4\_0 | 4.6 GB / 3.7 GB | 94% | 0% | 0% | 52 ms | 554 ms |
 
 Los tres: 97–100% tag inicial, 99–100% tags válidos, 0% pseudo-tags. Qwen3.5-2B queda descartado por calidad (idioma y emojis). Detalle y respuestas completas en evals/tag\_adherence/results/.
+
+**— Repetición con flash attention y mmproj (2026-10-16, Gemma 4 E4B, misma configuración)**
+
+La entrada multimodal (4.7) exige flash attention y carga el proyector, así que se repitió la evaluación en las condiciones de producción:
+
+| Configuración | 1ª emoción plausible | Mixtos con cambio | Idioma equivocado | TTFT p50 / p95 | Respuesta p50 |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| Sin flash attention (2026-10-01, 3 rep.) | 94% | 83% | 0% | 52 / 59 ms | 554 ms |
+| Flash attention, sin mmproj (1 rep.) | 91% | — | 0% | 62 / 74 ms | 559 ms |
+| Flash attention \+ mmproj, handler multimodal en todos los turnos (3 rep.) | 92% | 100% | 0% | 248 / 255 ms | 802 ms |
+| **Flash attention \+ mmproj, texto por el handler de texto (3 rep., producción)** | **92%** | **100%** | **0%** | **59 / 69 ms** | **630 ms** |
+
+En todas: 100% tag inicial, 100% tags válidos, 0% pseudo-tags, 0% emojis. Flash attention no cambia la calidad ni la velocidad. El handler multimodal de llama-cpp-python vacía la KV cache en cada llamada y re-evalúa el system prompt completo (\~+190 ms de TTFT), aunque el mensaje sea solo texto. Por eso el motor manda los turnos de solo texto por el handler de texto, que reutiliza el prefijo ya evaluado, y vacía la KV una vez después de cada turno con medios. Si no se vaciara, el reuso de prefijo podría tomar embeddings de imagen o audio por texto. Verificado: a temperatura 0, la conversación texto → imagen → texto da la misma respuesta que en un modelo recién cargado.
+
+## **\> 4.7 Entrada multimodal nativa del LLM (voz, imagen, video)**
+
+**DECISIÓN (2026-10-01).** La voz, las imágenes y el video del usuario entran **directo al LLM**, usando sus capacidades multimodales nativas, en lugar de pasar por módulos aparte (STT, Módulo C, módulo de visión que genera texto). Medido con Gemma 4 E4B, que acepta texto, imagen y audio de forma nativa; el video entra como frames. Justificación por los tres pilares:
+
+◆  **Seguridad de los datos del usuario:** menos componentes procesan la voz y las imágenes del usuario, y no hay transcripciones ni descripciones intermedias. Todo sigue dentro del mismo proceso (4.6).
+
+◆  **Velocidad:** desaparece la etapa de transcripción en serie antes del LLM (audio de 20 s → primer token en 0.27 s) y se carga un solo modelo en lugar de LLM + Whisper + clasificador de voz.
+
+◆  **Calidad:** el LLM recibe la señal original (tono, pausas, contenido visual) en lugar de un texto que pierde información. La personalidad y los tags de emoción (4.5) se mantienen con entrada multimodal.
+
+| COMPONENTE | Entrada multimodal |
+| :---- | :---- |
+| **Implementación** | llama-cpp-python, Gemma4ChatHandler \+ proyector multimodal (mmproj-gemma-4-E4B-it-Q8\_0.gguf, 560 MB, archivo aparte del modelo) |
+| **Input** | Audio WAV ≤30 s, imágenes de cualquier proporción, video como frames a 1 fps (≤60 s), dentro del mensaje del usuario |
+| **Requisito** | flash\_attn activado (ver hallazgos) |
+| **Estado del código** | src/monika/llm/media.py (2026-10-16): `user_content(texto, images=[…], audio=[…])` arma el mensaje (medios primero, luego el texto con el contexto del turno); valida formato (png/jpg/webp, wav) y audio ≤30 s. Activo si config/llm.json tiene mmproj\_path. En el demo: `/imagen` y `/audio` |
+
+**— Resultados (2026-10-01, RTX 4060 Ti, Vulkan, flash attention, evals/multimodal/)**
+
+| Prueba | Resultado | 1er token | Total |
+| :---- | :---- | :---- | :---- |
+| Audio ES, 20 s (Wikipedia grabada) | Transcripción casi exacta; falla algún nombre propio | 0.27 s | 1.1 s |
+| Audio EN, 1 s | Exacta | 0.13 s | 0.16 s |
+| Imagen: gráfica del proyecto (fig05) | Correcta: qué muestra, clase mayor y cifras | 0.95 s | 3.9 s |
+| Video: 10 frames a 1 fps | Entiende la secuencia y lee el texto; confunde una silueta | 1.2 s | 5.5 s |
+| Imagen \+ personalidad de MONIKA | Respuesta breve con tags válidos | 0.32 s | 0.79 s |
+
+VRAM total \~4.6 GB (3.7 GB solo texto). La primera vez que se usa cada modalidad, Vulkan compila sus shaders (hasta \~10 s medidos); el warmup (4.6) incluye una imagen y un audio. Con la caché de shaders del driver ya poblada, el warmup completo midió 0.7 s (texto 0.33 s, imagen 0.22 s, audio 0.16 s) y la carga del modelo 2.2 s.
+
+**— Hallazgos**
+
+◆  Sin flash attention, el encoder de visión pide un bloque de 2.35 GB de una vez y falla (ErrorOutOfDeviceMemory) aunque haya VRAM libre. Con flash attention funciona. Por eso `flash_attn: true` en config/llm.json. La evaluación de tags se repitió con flash attention (4.6, 2026-10-16): mismos resultados.
+
+◆  El handler multimodal vacía la KV cache en cada llamada (+190 ms de TTFT). Los turnos de solo texto van por el handler de texto (4.6).
+
+◆  **Historial:** en el demo, los medios de turnos anteriores quedan en el historial como una nota (`[el usuario mandó una imagen]`) y no como el archivo. Si no, cada turno siguiente volvería a codificarlos (\~1 s por imagen). El costo es que el modelo no puede volver a mirar la imagen ni oír el audio. Queda por decidir si conviene guardar también una descripción breve.
+
+◆  De los finalistas de 4.6, solo Gemma 4 E4B tiene audio nativo: pasa a ser el modelo preferido.
+
+**— Consecuencias para otros módulos**
+
+◆  **STT:** deja de ser necesario para que el LLM entienda al usuario. Sí hace falta un VAD que detecte cuándo habla y corte el audio en turnos de ≤30 s. El idioma por turno, que antes daba el STT, queda pendiente: medir si el modelo responde en el idioma del audio sin la marca `[idioma: …]`.
+
+◆  **Módulo A:** fuera del flujo desde 2026-10-16. El LLM percibe la emoción del usuario, también con voz, y la refleja en su respuesta (4.5). Falta medir qué tan bien la percibe del tono con audios reales.
+
+◆  **Módulo C:** en pausa (4.3). Se mide si el LLM percibe la emoción de la voz (p. ej. con audios de RAVDESS o CREMA-D). Si lo hace bien, no se implementa.
+
+◆  **CV-A / CV-B:** se resuelve a favor de la visión nativa del LLM, sin modelo de visión aparte. La restricción crítica se mantiene: sin cámara activa, el LLM no ve.
 
 # **// 5\. TOOL CALLING Y HERRAMIENTAS EXTERNAS**
 
@@ -727,12 +839,12 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 | Capa | Opciones principales | Notas |
 | :---- | :---- | :---- |
 | LLM local | llama.cpp en proceso (llama-cpp-python, Vulkan) — decidido 2026-10-01 | Modelos GGUF cuantizados; sin servidor (4.6) |
-| LLM multimodal (CV) | LLaVA, Moondream, MiniCPM-V | Para módulos CV-A y CV-B |
-| Speech to Text | Whisper (local), Vosk | Whisper tiny/base para baja latencia |
+| Entrada multimodal (voz, CV) | Nativa del LLM: Gemma 4 E4B \+ mmproj — decidido 2026-10-01 | Audio, imagen y video sin modelos aparte (4.7) |
+| Detección de voz (VAD) | Por elegir | Corta los turnos de audio (≤30 s) que van al LLM. STT (Whisper, Vosk) solo si lo requiere el Módulo A (4.7) |
 | Text to Speech | Coqui TTS, Piper, Kokoro | Piper muy liviano para edge |
-| Emoción texto del usuario (Módulo A) | DistilBERT multilingüe fine-tune \+ ONNX INT8 | GoEmotions EN \+ ES (implementado) |
+| Emoción del usuario | La percibe el LLM y la refleja en su respuesta — decidido 2026-10-16 (sin tag propio desde 2026-10-17) | Módulo A (DistilBERT multilingüe INT8) queda solo para el proyecto de clase (4.1) |
 | Emoción del asistente | Tags inline del LLM \+ parser determinista | Repertorio en config/emotions.json |
-| Emoción voz (Módulo C) | CNN \+ MFCCs, wav2vec2 | RAVDESS / CREMA-D como dataset |
+| Emoción voz (Módulo C) | En pausa: el LLM escucha el audio (4.7) | Si hace falta: CNN \+ MFCCs o wav2vec2, con RAVDESS / CREMA-D |
 | Lip Sync (Módulo B) | Visemas deterministas, Wav2Lip | Determinista preferido por latencia |
 | Render 3D | Three.js, Unity, Godot | Three.js para prototipo web |
 | Tool calling | LangChain, LlamaIndex, custom | Custom recomendado para mayor control |
@@ -748,7 +860,7 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ Definir el modelo base de LLM local (tamaño vs calidad según hardware objetivo).
 
-▸ Evaluar LLM multimodal ligero para CV vs módulo CV-a-texto separado.
+▸ ~~Evaluar LLM multimodal ligero para CV vs módulo CV-a-texto separado.~~ Decidido (2026-10-01): visión nativa del LLM (4.7).
 
 ▸ Diseñar el modelo 3D base (low poly) para la demo.
 
@@ -758,11 +870,23 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ Mapear los parámetros tts de cada emoción al TTS elegido (Kokoro no tiene estilos emocionales nativos; evaluar velocidad/pitch o StyleTTS2).
 
-▸ Regla de fusión Módulo A (texto) \+ Módulo C (voz) para la emoción del usuario.
+▸ Emoción del usuario con entrada por voz (4.7): medir si el LLM la percibe del tono con audios reales (RAVDESS / CREMA-D o grabaciones propias). ~~Elegir entre las opciones (a), (b) y (c).~~ Decidido (2026-10-16): la percibe el LLM (4.5). Se mide con evals/user\_emotion/.
+
+▸ Medir la percepción de la emoción del usuario (evals/user\_emotion/) con mensajes cortos y ambiguos dirigidos al asistente; el set actual es fácil para un LLM (4.1).
+
+▸ ~~(Prioridad baja) Que un tag escrito a propósito por el usuario (`<anger>`) no cambie la emoción de la respuesta.~~ Resuelto al quitar `<user:…>` (2026-10-17, 4.5): 0 de 3 respuestas enojadas. La entrada nunca lleva tags del sistema; solo la salida del LLM.
+
+▸ Considerar tags de cierre (`</joy>`) si alguna emoción debe aplicar solo a un fragmento (4.5). Por ahora no se ve necesario.
+
+▸ ~~Repetir la evaluación de tags (4.6) con flash attention, requerido por la visión.~~ Hecho (2026-10-16): mismos resultados (4.6).
+
+▸ ~~Entrada multimodal en src/monika/llm/: audio e imagen en el mensaje, warmup de las tres modalidades y el mmproj en config/llm.json.~~ Hecho (2026-10-16, 4.7). Falta video (frames) en src/.
+
+▸ Voz desde micrófono real: VAD, turnos de más de 30 s e idioma de la respuesta sin la marca `[idioma: …]`.
 
 ▸ Validar la adherencia al formato de tags con el LLM local elegido (tasa de tags válidos, uso excesivo de cambios).
 
-▸ Ampliar el set manual del Módulo A con mensajes conversacionales cortos dirigidos al asistente y con transcripciones de STT (sin puntuación ni mayúsculas), manteniendo la disciplina dev/test\_final.
+▸ ~~Ampliar el set manual del Módulo A con mensajes conversacionales cortos…~~ Sin efecto: el Módulo A salió del flujo (4.1). El set nuevo de mensajes cortos se usa para medir la percepción del LLM.
 
 ## **\> 9.2 Pendientes de producto**
 
@@ -786,8 +910,14 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ ~~Implementar el Emotion Tag Parser y el generador del system prompt desde config/emotions.json.~~ Hecho (2026-10-01): src/monika/emotion/ (tag\_parser, repertoire, prompt), con tests en tests/.
 
-▸ ~~Agregar detector.classify(text) al Módulo A~~ (hecho); falta moverlo a src/ y unificar su EmotionEvent con src/monika/emotion/events.py.
+▸ ~~Agregar detector.classify(text) al Módulo A~~ (hecho). ~~Moverlo a src/~~ Sin efecto: el Módulo A salió del flujo (2026-10-16).
 
-▸ LLM local en proceso (src/monika/llm/, 4.6) y banco de evaluación de tags (evals/tag\_adherence/) implementados (2026-10-01). Falta: compilar llama-cpp-python con Vulkan, descargar 2–3 modelos GGUF candidatos, correr la evaluación con y sin gramática y fijar model\_path.
+▸ LLM local en proceso (src/monika/llm/, 4.6) y banco de evaluación de tags (evals/tag\_adherence/) implementados (2026-10-01). ~~Compilar llama-cpp-python con Vulkan, descargar modelos GGUF candidatos, correr la evaluación con y sin gramática.~~ Hecho. Falta fijar model\_path (Gemma 4 E4B es el preferido, 4.7).
 
-\[ FIN DEL DOCUMENTO — v1.4 — Septiembre 2026 \]
+▸ Demo de punta a punta en vivo (demo\_monika.py, 2026-10-01) y prueba multimodal de Gemma 4 E4B (evals/multimodal/). Decisión de entrada multimodal nativa (4.7).
+
+▸ Entrada multimodal (imagen y audio) en src/monika/llm/ y en el demo, evaluación de tags repetida con flash attention (2026-10-16). Siguiente: medir con voz real (frases completas EN/ES) el idioma de la respuesta sin `[idioma: …]` y si el LLM percibe la emoción del audio (4.7).
+
+▸ Módulo A fuera del flujo; el LLM percibe la emoción del usuario (2026-10-16, 4.1). Se quita el tag `<user:…>` porque ningún módulo lo usaba (2026-10-17, 4.5).
+
+\[ FIN DEL DOCUMENTO — v1.5 — Octubre 2026 \]
