@@ -1,8 +1,11 @@
 """LLM local dentro del proceso con llama-cpp-python (README §4.6).
 
 Sin servidor ni puertos: el modelo GGUF se carga en el mismo proceso que MONIKA.
-Config: config/llm.json, sobrescribible con MONIKA_LLM_CONFIG / MONIKA_LLM_MODEL_PATH.
+Con `mmproj_path` acepta además imagen y audio en el mensaje del usuario (README §4.7).
+Config: config/llm.json, sobrescribible con MONIKA_LLM_CONFIG / MONIKA_LLM_MODEL_PATH /
+MONIKA_LLM_MMPROJ_PATH.
 """
+import atexit
 import json
 import os
 import time
@@ -12,9 +15,10 @@ from typing import Callable, Dict, Iterator, List, Optional, Union
 
 from ..emotion.grammar import build_tag_grammar
 from ..emotion.repertoire import Repertoire
+from .media import warmup_parts
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[3] / 'config' / 'llm.json'
-Messages = List[Dict[str, str]]
+Messages = List[Dict[str, object]]   # content: str, o lista de partes (media.user_content)
 
 
 @dataclass(frozen=True)
@@ -28,6 +32,8 @@ class LLMConfig:
     seed:         int = 42
     warmup:       bool = True     # compila los shaders de GPU al cargar, no en el 1er mensaje
     persona:      str = ''
+    mmproj_path:  str = ''        # proyector multimodal (.gguf); vacío = solo texto
+    flash_attn:   bool = True     # requerido por el encoder de visión (sin él: OOM de 2.35 GB)
 
     @classmethod
     def load(cls, path: Union[str, Path, None] = None) -> 'LLMConfig':
@@ -35,7 +41,8 @@ class LLMConfig:
         data = {k: v for k, v in json.loads(path.read_text(encoding='utf-8')).items()
                 if not k.startswith('_')}
         cfg = cls(**data)
-        return replace(cfg, model_path=os.environ.get('MONIKA_LLM_MODEL_PATH', cfg.model_path))
+        return replace(cfg, model_path=os.environ.get('MONIKA_LLM_MODEL_PATH', cfg.model_path),
+                       mmproj_path=os.environ.get('MONIKA_LLM_MMPROJ_PATH', cfg.mmproj_path))
 
 
 class ThinkFilter:
@@ -80,8 +87,31 @@ class LlamaCppBackend:
         from llama_cpp import Llama, LlamaGrammar
         self._grammar_cls = LlamaGrammar
         self._grammars: Dict[str, object] = {}
+        handler = None
+        if cfg.mmproj_path:
+            # MTMDChatHandler es genérico; Gemma4ChatHandler es un alias suyo en 0.3.36.
+            from llama_cpp.llama_chat_format import MTMDChatHandler, guess_chat_format_from_gguf_metadata
+            handler = MTMDChatHandler(clip_model_path=cfg.mmproj_path, verbose=False)
+        self._handler = handler
+        self._kv_has_media = False
         self._llama = Llama(model_path=cfg.model_path, n_gpu_layers=cfg.n_gpu_layers,
-                            n_ctx=cfg.n_ctx, seed=cfg.seed, verbose=False)
+                            n_ctx=cfg.n_ctx, seed=cfg.seed, verbose=False,
+                            flash_attn=cfg.flash_attn, chat_handler=handler)
+        if handler is not None:
+            # Formato de texto que Llama elegiría sin mmproj, para los turnos de solo texto.
+            self._llama.chat_format = (guess_chat_format_from_gguf_metadata(self._llama.metadata)
+                                       or 'chat_template.default')
+        # Liberar antes de que Python cierre stdout: si no, el mtmd_free de llama-cpp-python
+        # falla al final del proceso ("I/O operation on closed file").
+        atexit.register(self.close)
+
+    def close(self):
+        self._llama.close()
+
+    def supports_audio(self) -> bool:
+        """Solo es fiable después de la primera generación con medios (el contexto mtmd es perezoso)."""
+        h = self._handler
+        return bool(h and h.mtmd_ctx is not None and h._mtmd_cpp.mtmd_support_audio(h.mtmd_ctx))
 
     def chat_stream(self, messages: Messages, grammar: Optional[str],
                     temperature: float, max_tokens: int) -> Iterator[str]:
@@ -90,10 +120,31 @@ class LlamaCppBackend:
             if grammar not in self._grammars:
                 self._grammars[grammar] = self._grammar_cls.from_string(grammar, verbose=False)
             compiled = self._grammars[grammar]
-        for chunk in self._llama.create_chat_completion(
-                messages=messages, stream=True, grammar=compiled,
-                temperature=temperature, max_tokens=max_tokens):
+        stream = self._create(messages, stream=True, grammar=compiled,
+                              temperature=temperature, max_tokens=max_tokens)
+        for chunk in stream:
             yield (chunk['choices'][0].get('delta') or {}).get('content') or ''
+
+    def _create(self, messages: Messages, **kwargs):
+        """El handler multimodal vacía la KV cache en cada llamada y re-evalúa todo el prompt
+        (+190 ms de TTFT medidos con el system prompt de MONIKA). Los turnos de solo texto van por
+        el handler de texto, que reutiliza el prefijo ya evaluado. Tras un turno con medios, la KV
+        guarda embeddings de imagen/audio en posiciones cuyo input_ids no los refleja: se limpia
+        una vez para que el reuso de prefijo no los tome por texto."""
+        if self._handler is None:
+            return self._llama.create_chat_completion(messages=messages, **kwargs)
+        if any(isinstance(m.get('content'), list) for m in messages):
+            self._kv_has_media = True
+            return self._llama.create_chat_completion(messages=messages, **kwargs)
+        if self._kv_has_media:
+            self._llama.reset()
+            self._llama._ctx.kv_cache_clear()
+            self._kv_has_media = False
+        self._llama.chat_handler = None          # el handler se resuelve dentro de la llamada
+        try:
+            return self._llama.create_chat_completion(messages=messages, **kwargs)
+        finally:
+            self._llama.chat_handler = self._handler
 
 
 class LocalLLM:
@@ -104,21 +155,49 @@ class LocalLLM:
                              'o MONIKA_LLM_MODEL_PATH')
         if not Path(cfg.model_path).is_file():
             raise FileNotFoundError(f'No existe el modelo GGUF: {cfg.model_path}')
+        if cfg.mmproj_path and not Path(cfg.mmproj_path).is_file():
+            raise FileNotFoundError(f'No existe el proyector multimodal: {cfg.mmproj_path}')
         self.cfg = cfg
+        self.multimodal = bool(cfg.mmproj_path)
         self.grammar = build_tag_grammar(rep) if cfg.use_grammar else None
         self._backend = backend_factory(cfg)
-        self.warmup_ms = self._warmup() if cfg.warmup else 0.0
+        self.warmup_by_modality: Dict[str, float] = self._warmup() if cfg.warmup else {}
+        self.warmup_ms = sum(self.warmup_by_modality.values())
 
-    def _warmup(self) -> float:
-        """Generación mínima con la misma gramática: el backend de GPU (p. ej. Vulkan) compila
-        sus shaders en el primer uso; así ese costo se paga al arrancar y no en el primer mensaje."""
-        t0 = time.perf_counter()
-        for _ in self._backend.chat_stream([{'role': 'user', 'content': 'hola'}], self.grammar, 0.0, 4):
-            pass
-        return (time.perf_counter() - t0) * 1000
+    def _warmup(self) -> Dict[str, float]:
+        """Generación mínima por modalidad con la misma gramática: el backend de GPU (p. ej. Vulkan)
+        compila sus shaders en el primer uso de cada una (texto, visión, audio); así ese costo se
+        paga al arrancar y no en el primer mensaje del usuario."""
+        contents: Dict[str, object] = {'text': 'hola'}
+        if self.multimodal:
+            for name, part in warmup_parts().items():
+                contents[name] = [part, {'type': 'text', 'text': 'ok'}]
+        times = {}
+        for name, content in contents.items():
+            t0 = time.perf_counter()
+            for _ in self._backend.chat_stream([{'role': 'user', 'content': content}],
+                                               self.grammar, 0.0, 4):
+                pass
+            times[name] = (time.perf_counter() - t0) * 1000
+        return times
+
+    def close(self):
+        """Libera el modelo de la GPU. También se llama sola al terminar el proceso."""
+        close = getattr(self._backend, 'close', None)
+        if close:
+            close()
+
+    @property
+    def supports_audio(self) -> bool:
+        check = getattr(self._backend, 'supports_audio', None)
+        return bool(self.multimodal and check and check())
 
     def stream(self, messages: Messages) -> Iterator[str]:
-        """Fragmentos de texto de la respuesta, sin bloques <think>."""
+        """Fragmentos de texto de la respuesta, sin bloques <think>. Los mensajes pueden llevar
+        imagen o audio (media.user_content) solo si el modelo se cargó con mmproj_path."""
+        if not self.multimodal and any(isinstance(m.get('content'), list) for m in messages):
+            raise ValueError('Mensaje con imagen/audio pero el LLM se cargó solo para texto: '
+                             'define "mmproj_path" en config/llm.json o MONIKA_LLM_MMPROJ_PATH')
         think = ThinkFilter()
         for piece in self._backend.chat_stream(messages, self.grammar,
                                                self.cfg.temperature, self.cfg.max_tokens):

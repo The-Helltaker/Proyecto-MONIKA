@@ -2,7 +2,7 @@
 
 Uso (desde la raíz del repo, con el venv que tiene llama-cpp-python):
     ~/.venvs/MONIKA/bin/python evals/tag_adherence/run.py --model-path /mnt/hdd/models/x.gguf \
-        [--runs 3] [--no-grammar]
+        [--runs 3] [--no-grammar] [--mmproj /mnt/hdd/models/mmproj.gguf] [--no-flash-attn]
 
 El modelo se carga en el mismo proceso (sin servidor). Cada escenario se manda con el system
 prompt real (personalidad + bloque de emociones) y la respuesta pasa por el Emotion Tag Parser
@@ -141,6 +141,8 @@ def summarize(results: list) -> dict:
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--model-path', help='archivo .gguf (sobrescribe config/llm.json)')
+    ap.add_argument('--mmproj', help='proyector multimodal .gguf: carga el modelo como en producción (README §4.7)')
+    ap.add_argument('--no-flash-attn', action='store_true', help='desactiva flash attention (como la 1ª evaluación)')
     ap.add_argument('--no-grammar', action='store_true', help='desactiva la gramática GBNF de tags')
     ap.add_argument('--grammar', action='store_true', help='activa la gramática GBNF aunque config la tenga apagada')
     ap.add_argument('--no-lang-hint', action='store_true', help='no indicar el idioma del usuario en cada turno')
@@ -150,13 +152,16 @@ def main(argv=None):
 
     cfg = LLMConfig.load()
     cfg = replace(cfg, model_path=args.model_path or cfg.model_path,
+                  mmproj_path=args.mmproj or cfg.mmproj_path,
+                  flash_attn=cfg.flash_attn and not args.no_flash_attn,
                   use_grammar=(cfg.use_grammar or args.grammar) and not args.no_grammar)
     rep = Repertoire.load()
     t0 = time.perf_counter()
     llm = LocalLLM(cfg, rep)
     load_ms = (time.perf_counter() - t0) * 1000
     print(f'Modelo cargado en {load_ms:.0f} ms (warmup {llm.warmup_ms:.0f} ms) · '
-          f'gramática: {"sí" if cfg.use_grammar else "no"}')
+          f'gramática: {"sí" if cfg.use_grammar else "no"} · flash_attn: {"sí" if cfg.flash_attn else "no"} · '
+          f'mmproj: {Path(cfg.mmproj_path).name if cfg.mmproj_path else "no"}')
     system = build_system_prompt(cfg.persona, rep)
     pseudo = pseudo_tag_re(rep)
     scenarios = json.loads((HERE / 'scenarios.json').read_text(encoding='utf-8'))['scenarios']
@@ -179,11 +184,13 @@ def main(argv=None):
     out_dir.mkdir(exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')
     name = (Path(cfg.model_path).stem + ('_grammar' if cfg.use_grammar else '')
-            + ('_nolang' if args.no_lang_hint else ''))
+            + ('_nolang' if args.no_lang_hint else '') + ('_fa' if cfg.flash_attn else '')
+            + ('_mm' if cfg.mmproj_path else ''))
     out = out_dir / f"{re.sub(r'[^A-Za-z0-9._-]+', '_', name)}_{stamp}.json"
     out.write_text(json.dumps({
         'model_file': Path(cfg.model_path).name, 'use_grammar': cfg.use_grammar,
-        'lang_hint': not args.no_lang_hint,
+        'lang_hint': not args.no_lang_hint, 'flash_attn': cfg.flash_attn,
+        'mmproj_file': Path(cfg.mmproj_path).name if cfg.mmproj_path else None,
         'n_gpu_layers': cfg.n_gpu_layers, 'n_ctx': cfg.n_ctx, 'temperature': cfg.temperature,
         'seed': cfg.seed, 'load_ms': round(load_ms), 'warmup_ms': round(llm.warmup_ms), 'grammar': llm.grammar,
         'runs': args.runs, 'timestamp_utc': stamp, 'system_prompt': system,

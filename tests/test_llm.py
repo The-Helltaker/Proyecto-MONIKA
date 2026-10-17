@@ -22,8 +22,9 @@ from monika.emotion import (  # noqa: E402
     build_tag_grammar,
 )
 from monika.llm import (  # noqa: E402
-    LLMConfig, LocalLLM, ThinkFilter, build_system_prompt, format_user_message,
+    LLMConfig, LocalLLM, ThinkFilter, build_system_prompt, format_user_message, has_media, user_content,
 )
+from monika.llm import media  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('tag_eval', ROOT / 'evals' / 'tag_adherence' / 'run.py')
 tag_eval = importlib.util.module_from_spec(spec)
@@ -124,6 +125,82 @@ class TestLocalLLM(ModelFileCase):
         cfg = LLMConfig.load()
         self.assertFalse(cfg.use_grammar)   # medido: 3–5× más lento sin mejora de formato
         self.assertEqual(cfg.n_gpu_layers, -1)
+        self.assertTrue(cfg.flash_attn)     # sin él, el encoder de visión falla por memoria
+
+
+class TestMultimodal(ModelFileCase):
+    """Entrada multimodal nativa (README §4.7) con el backend falso."""
+
+    def setUp(self):
+        super().setUp()
+        self.mmproj = Path(self.tmp.name) / 'mmproj.gguf'
+        self.mmproj.write_bytes(b'')
+        self.png = Path(self.tmp.name) / 'a.png'
+        self.png.write_bytes(media.tiny_png(4))
+        self.wav = Path(self.tmp.name) / 'a.wav'
+        self.wav.write_bytes(media.silent_wav(0.5))
+
+    def test_text_only_content_is_unchanged(self):
+        self.assertEqual(user_content('hola'), 'hola')
+
+    def test_media_parts_before_text(self):
+        parts = user_content('[idioma: español]\n¿qué ves?', images=[self.png], audio=[self.wav])
+        self.assertEqual([p['type'] for p in parts], ['image_url', 'image_url', 'text'])
+        self.assertTrue(parts[0]['image_url']['url'].startswith('data:image/png;base64,'))
+        self.assertTrue(parts[1]['image_url']['url'].startswith('data:audio/wav;base64,'))
+        self.assertTrue(has_media(parts))
+        self.assertFalse(has_media('hola'))
+        self.assertEqual(len(user_content('', audio=[self.wav])), 1)   # voz sin texto escrito
+
+    def test_rejects_long_audio_and_unknown_formats(self):
+        long = Path(self.tmp.name) / 'long.wav'
+        long.write_bytes(media.silent_wav(31, rate=8000))
+        with self.assertRaises(ValueError):
+            user_content('x', audio=[long])
+        with self.assertRaises(ValueError):
+            user_content('x', images=[self.wav])
+        with self.assertRaises(ValueError):
+            user_content('x', audio=[self.png])
+
+    def test_generated_warmup_media_are_valid(self):
+        self.assertEqual(media.wav_duration_s(media.silent_wav(1.0)), 1.0)
+        png = media.tiny_png()
+        self.assertTrue(png.startswith(b'\x89PNG\r\n\x1a\n'))
+
+    def test_warmup_covers_each_modality(self):
+        FakeBackend.pieces = ['<joy> ok']
+        llm = self.llm(mmproj_path=str(self.mmproj), warmup=True)
+        self.assertEqual(list(llm.warmup_by_modality), ['text', 'image', 'audio'])
+        mimes = [c['messages'][0]['content'][0]['image_url']['url'][:15]
+                 for c in FakeBackend.calls[1:]]
+        self.assertEqual(mimes, ['data:image/png;', 'data:audio/wav;'])
+        self.assertAlmostEqual(llm.warmup_ms, sum(llm.warmup_by_modality.values()))
+
+    def test_text_only_model_warms_up_text_only(self):
+        FakeBackend.pieces = ['<joy> ok']
+        llm = self.llm(warmup=True)
+        self.assertEqual(list(llm.warmup_by_modality), ['text'])
+        self.assertFalse(llm.multimodal)
+
+    def test_media_requires_mmproj(self):
+        msg = [{'role': 'user', 'content': user_content('x', images=[self.png])}]
+        with self.assertRaises(ValueError):
+            list(self.llm().stream(msg))
+        FakeBackend.pieces = ['<joy> Qué bonito.']
+        out = ''.join(self.llm(mmproj_path=str(self.mmproj)).stream(msg))
+        self.assertEqual(out, '<joy> Qué bonito.')
+        self.assertIs(FakeBackend.calls[-1]['messages'], msg)
+
+    def test_missing_mmproj_file(self):
+        with self.assertRaises(FileNotFoundError):
+            self.llm(mmproj_path=str(self.mmproj) + '.missing')
+
+    def test_mmproj_env_override(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'llm.json'
+            path.write_text(json.dumps({'model_path': 'a.gguf'}))
+            with mock.patch.dict(os.environ, {'MONIKA_LLM_MMPROJ_PATH': 'p.gguf'}):
+                self.assertEqual(LLMConfig.load(path).mmproj_path, 'p.gguf')
 
 
 class TestGrammar(unittest.TestCase):
