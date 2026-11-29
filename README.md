@@ -918,6 +918,8 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ Entrada multimodal (imagen y audio) en src/monika/llm/ y en el demo, evaluación de tags repetida con flash attention (2026-10-16). Siguiente: medir con voz real (frases completas EN/ES) el idioma de la respuesta sin `[idioma: …]` y si el LLM percibe la emoción del audio (4.7).
 
+▸ Entorno de prueba en tiempo real (demo\_live/, 2026-10-17): interfaz web local sobre el pipeline real (LLM en proceso → Emotion Tag Parser), con micrófono (mantener para hablar o manos libres con un detector de energía provisional), imagen, avatar provisional que respeta min\_hold\_ms y voz opcional del navegador solo con voces locales. Es herramienta de desarrollo: escucha solo en 127.0.0.1, valida Host y Origin y no guarda nada en disco; la arquitectura de producción sigue sin puertos (4.6).
+
 ▸ Módulo A fuera del flujo; el LLM percibe la emoción del usuario (2026-10-16, 4.1). Se quita el tag `<user:…>` porque ningún módulo lo usaba (2026-10-17, 4.5).
 
 \[ FIN DEL DOCUMENTO — v1.5 — Octubre 2026 \]

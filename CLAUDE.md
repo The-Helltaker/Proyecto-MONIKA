@@ -106,6 +106,9 @@ once after a media turn. Tag eval re-run with flash_attn + mmproj: same quality,
 Open: how well the LLM reads emotion from the voice tone (needs real recordings), reply language for voice without `[idioma: …]`, VAD, video in src/.
 Live demo of the whole pipeline: `~/.venvs/MONIKA/bin/python demo_monika.py --model-path <x.gguf> [--mmproj <mmproj.gguf>]`
 (`/imagen <ruta> [texto]`, `/audio <ruta.wav> [texto]` in the chat).
+Real-time test UI (browser, mic push-to-talk or energy-VAD hands-free, image, optional local browser voice):
+`~/.venvs/MONIKA/bin/python demo_live/server.py --model-path <x.gguf> --mmproj <mmproj.gguf>` → http://127.0.0.1:8765.
+Dev tool only (production opens no ports): loopback only, Host/Origin checked, nothing written to disk.
 
 ## Módulo A implementation
 
