@@ -608,7 +608,7 @@ Para source = "assistant_tag", confidence es la intensidad del tag.
 | COMPONENTE | LLM local |
 | :---- | :---- |
 | **Implementación** | src/monika/llm/engine.py — LocalLLM(cfg, repertorio).stream(messages) → Iterator\[str\] |
-| **Configuración** | config/llm.json (model\_path, mmproj\_path, flash\_attn, n\_gpu\_layers, n\_ctx, temperature, max\_tokens, use\_grammar, seed, persona); sobrescribible con MONIKA\_LLM\_MODEL\_PATH, MONIKA\_LLM\_MMPROJ\_PATH y MONIKA\_LLM\_CONFIG |
+| **Configuración** | config/llm.json (model\_path, mmproj\_path, flash\_attn, n\_gpu\_layers, n\_ctx, temperature, max\_tokens, use\_grammar, seed, persona, pinned\_sha256, require\_pinned, llama\_cpp\_version); sobrescribible con MONIKA\_LLM\_MODEL\_PATH, MONIKA\_LLM\_MMPROJ\_PATH y MONIKA\_LLM\_CONFIG |
 | **Modelos** | Archivos .gguf fuera del repo (por espacio, en /mnt/hdd en el equipo de desarrollo) |
 | **Input** | Lista de mensajes {role, content} (system \+ historial \+ usuario). content es texto, o una lista de partes con imagen/audio si hay mmproj (4.7) |
 | **Output** | Stream de fragmentos de texto → Emotion Tag Parser (4.5) |
@@ -628,6 +628,16 @@ Se genera desde config/emotions.json y restringe el muestreo a `<emocion[:intens
 ◆  La emoción del usuario ya no se inyecta en el mensaje (antes `[emoción del usuario: sadness (0.81)]`, del Módulo A): el LLM la percibe por sí mismo y la refleja en su respuesta (4.5).
 
 ◆  Los mensajes del asistente se guardan en el historial con sus tags (4.5).
+
+**— Verificación del modelo al cargar (2026-11-28)**
+
+Antes de abrir cualquier .gguf (modelo y mmproj), el motor calcula su SHA-256 y lo compara con `pinned_sha256` de config/llm.json, indexado por nombre de archivo. Si no coincide, MONIKA no arranca. Si el archivo no está en la lista y `require_pinned` es true (el valor por defecto), tampoco. También se niega a arrancar si la versión instalada de llama-cpp-python no es `llama_cpp_version`. Los hashes fijados son los de ggml-org/gemma-4-E4B-it-GGUF en el commit b8093469, verificados contra Hugging Face (Etica, Artifact 3, EV-02). Es la condición C1 del Artifact 3.
+
+◆  **Seguridad:** se verifica antes de cargar, así un archivo alterado o cambiado nunca llega al parser de GGUF de llama.cpp. Un archivo renombrado no evita la verificación: con otro nombre queda fuera de la lista y se rechaza; con el nombre fijado, el hash no coincide.
+
+◆  **Velocidad:** medido en el equipo de desarrollo, el hash cuesta \~3 s (2.8 s el modelo de 4.6 GB y 0.3 s el mmproj), frente a los \~20 s de la carga. Ocurre una vez al arrancar, no por mensaje.
+
+◆  Cambiar de modelo o de runtime implica actualizar el pin y repetir las evaluaciones (condición C2). Para comparar candidatos, `evals/tag_adherence/run.py --allow-unpinned` desactiva solo `require_pinned`. Un archivo fijado con un hash distinto se rechaza siempre.
 
 **— Warmup al cargar**
 
@@ -912,7 +922,7 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ ~~Agregar detector.classify(text) al Módulo A~~ (hecho). ~~Moverlo a src/~~ Sin efecto: el Módulo A salió del flujo (2026-10-16).
 
-▸ LLM local en proceso (src/monika/llm/, 4.6) y banco de evaluación de tags (evals/tag\_adherence/) implementados (2026-10-01). ~~Compilar llama-cpp-python con Vulkan, descargar modelos GGUF candidatos, correr la evaluación con y sin gramática.~~ Hecho. Falta fijar model\_path (Gemma 4 E4B es el preferido, 4.7).
+▸ LLM local en proceso (src/monika/llm/, 4.6) y banco de evaluación de tags (evals/tag\_adherence/) implementados (2026-10-01). ~~Compilar llama-cpp-python con Vulkan, descargar modelos GGUF candidatos, correr la evaluación con y sin gramática.~~ Hecho. model\_path fijado en Gemma 4 E4B (2026-11-28).
 
 ▸ Demo de punta a punta en vivo (demo\_monika.py, 2026-10-01) y prueba multimodal de Gemma 4 E4B (evals/multimodal/). Decisión de entrada multimodal nativa (4.7).
 
@@ -921,5 +931,7 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 ▸ Entorno de prueba en tiempo real (demo\_live/, 2026-10-17): interfaz web local sobre el pipeline real (LLM en proceso → Emotion Tag Parser), con micrófono (mantener para hablar o manos libres con un detector de energía provisional), imagen, avatar provisional que respeta min\_hold\_ms y voz opcional del navegador solo con voces locales. Es herramienta de desarrollo: escucha solo en 127.0.0.1, valida Host y Origin y no guarda nada en disco; la arquitectura de producción sigue sin puertos (4.6).
 
 ▸ Módulo A fuera del flujo; el LLM percibe la emoción del usuario (2026-10-16, 4.1). Se quita el tag `<user:…>` porque ningún módulo lo usaba (2026-10-17, 4.5).
+
+▸ Modelo fijado en config/llm.json: Gemma 4 E4B Q4\_0 con su mmproj. El motor verifica el SHA-256 de los dos archivos y la versión de llama-cpp-python antes de cargar (2026-11-28, 4.6). Cierra la condición C1 del Artifact 3.
 
 \[ FIN DEL DOCUMENTO — v1.5 — Octubre 2026 \]

@@ -79,6 +79,11 @@ and, with `use_grammar`, constrains sampling with the GBNF from `monika.emotion.
 `MONIKA_LLM_MODEL_PATH`, `MONIKA_LLM_CONFIG`). Prompt: `build_system_prompt(persona, rep)`,
 `format_user_message(text, lang=…)` (per-turn language only).
 Eval: `~/.venvs/MONIKA/bin/python evals/tag_adherence/run.py --model-path <x.gguf> [--runs 3] [--no-grammar]`.
+**Model pin (2026-11-28, Artifact 3 condition C1):** `config/llm.json` points at Gemma 4 E4B Q4_0 + mmproj in
+`/mnt/hdd/models`; before opening any GGUF, `LocalLLM` checks its SHA-256 against `pinned_sha256` (keyed by file name)
+and the installed llama-cpp-python against `llama_cpp_version`, raising `ModelIntegrityError` otherwise. Unpinned files
+are refused while `require_pinned` is true (`evals/tag_adherence/run.py --allow-unpinned` for candidate models). Cost ~3 s
+per start. Changing model/runtime = update the pin + re-run evals (C2).
 `warmup` (default on) runs a tiny generation at load: Vulkan compiles shaders on first use (~20 s),
 so without it the user's first message would pay that cost.
 

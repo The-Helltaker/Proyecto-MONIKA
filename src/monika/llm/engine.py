@@ -6,12 +6,13 @@ Config: config/llm.json, sobrescribible con MONIKA_LLM_CONFIG / MONIKA_LLM_MODEL
 MONIKA_LLM_MMPROJ_PATH.
 """
 import atexit
+import hashlib
 import json
 import os
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Callable, Dict, Iterator, List, Optional, Union
+from typing import Callable, Dict, Iterator, List, Mapping, Optional, Union
 
 from ..emotion.grammar import build_tag_grammar
 from ..emotion.repertoire import Repertoire
@@ -34,6 +35,10 @@ class LLMConfig:
     persona:      str = ''
     mmproj_path:  str = ''        # proyector multimodal (.gguf); vacío = solo texto
     flash_attn:   bool = True     # requerido por el encoder de visión (sin él: OOM de 2.35 GB)
+    # Integridad (README §4.6, condición C1 del Artifact 3): SHA-256 por nombre de archivo.
+    pinned_sha256:     Mapping[str, str] = None
+    require_pinned:    bool = True    # rechazar archivos que no estén en pinned_sha256
+    llama_cpp_version: str = ''       # versión exigida de llama-cpp-python; vacío = no se comprueba
 
     @classmethod
     def load(cls, path: Union[str, Path, None] = None) -> 'LLMConfig':
@@ -43,6 +48,42 @@ class LLMConfig:
         cfg = cls(**data)
         return replace(cfg, model_path=os.environ.get('MONIKA_LLM_MODEL_PATH', cfg.model_path),
                        mmproj_path=os.environ.get('MONIKA_LLM_MMPROJ_PATH', cfg.mmproj_path))
+
+
+class ModelIntegrityError(RuntimeError):
+    """El archivo del modelo o el runtime no coinciden con lo fijado en config/llm.json."""
+
+
+def sha256_file(path: Union[str, Path]) -> str:
+    with open(path, 'rb') as fh:
+        return hashlib.file_digest(fh, 'sha256').hexdigest()
+
+
+def verify_model_file(path: Union[str, Path], pinned: Optional[Mapping[str, str]],
+                      require_pinned: bool) -> Optional[str]:
+    """Compara el SHA-256 del archivo con el fijado para su nombre. Se llama antes de abrirlo con
+    llama.cpp, para que un archivo alterado no llegue al parser de GGUF. Devuelve el hash, o None
+    si el archivo no está fijado y require_pinned es False."""
+    name = Path(path).name
+    expected = (pinned or {}).get(name)
+    if expected is None:
+        if require_pinned:
+            raise ModelIntegrityError(
+                f'{name} no está en "pinned_sha256" de config/llm.json. Un modelo nuevo se fija ahí '
+                'después de repetir las evaluaciones (README §4.6).')
+        return None
+    actual = sha256_file(path)
+    if actual != expected.lower():
+        raise ModelIntegrityError(f'SHA-256 de {name} no coincide: esperado {expected}, '
+                                  f'obtenido {actual}. MONIKA no carga un modelo alterado.')
+    return actual
+
+
+def check_runtime_version(required: str, installed: str) -> None:
+    if required and installed != required:
+        raise ModelIntegrityError(f'llama-cpp-python {installed} instalado, se exige {required} '
+                                  '("llama_cpp_version" en config/llm.json). Cambiar de runtime '
+                                  'requiere repetir las evaluaciones (README §4.6).')
 
 
 class ThinkFilter:
@@ -84,7 +125,9 @@ class LlamaCppBackend:
     """Envoltorio mínimo sobre llama_cpp.Llama (se importa solo al usarlo)."""
 
     def __init__(self, cfg: LLMConfig):
+        import llama_cpp
         from llama_cpp import Llama, LlamaGrammar
+        check_runtime_version(cfg.llama_cpp_version, llama_cpp.__version__)
         self._grammar_cls = LlamaGrammar
         self._grammars: Dict[str, object] = {}
         handler = None
@@ -157,6 +200,10 @@ class LocalLLM:
             raise FileNotFoundError(f'No existe el modelo GGUF: {cfg.model_path}')
         if cfg.mmproj_path and not Path(cfg.mmproj_path).is_file():
             raise FileNotFoundError(f'No existe el proyector multimodal: {cfg.mmproj_path}')
+        t0 = time.perf_counter()
+        for path in filter(None, (cfg.model_path, cfg.mmproj_path)):
+            verify_model_file(path, cfg.pinned_sha256, cfg.require_pinned)
+        self.verify_ms = (time.perf_counter() - t0) * 1000
         self.cfg = cfg
         self.multimodal = bool(cfg.mmproj_path)
         self.grammar = build_tag_grammar(rep) if cfg.use_grammar else None

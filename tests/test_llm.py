@@ -25,6 +25,7 @@ from monika.llm import (  # noqa: E402
     LLMConfig, LocalLLM, ThinkFilter, build_system_prompt, format_user_message, has_media, user_content,
 )
 from monika.llm import media  # noqa: E402
+from monika.llm.engine import ModelIntegrityError, check_runtime_version, sha256_file  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('tag_eval', ROOT / 'evals' / 'tag_adherence' / 'run.py')
 tag_eval = importlib.util.module_from_spec(spec)
@@ -54,7 +55,8 @@ class ModelFileCase(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.model = Path(self.tmp.name) / 'fake.gguf'
         self.model.write_bytes(b'')
-        self.cfg = LLMConfig(model_path=str(self.model), persona='Eres MONIKA.', warmup=False)
+        self.cfg = LLMConfig(model_path=str(self.model), persona='Eres MONIKA.', warmup=False,
+                             require_pinned=False)
         self.rep = Repertoire.load()
         FakeBackend.calls = []
 
@@ -126,6 +128,51 @@ class TestLocalLLM(ModelFileCase):
         self.assertFalse(cfg.use_grammar)   # medido: 3–5× más lento sin mejora de formato
         self.assertEqual(cfg.n_gpu_layers, -1)
         self.assertTrue(cfg.flash_attn)     # sin él, el encoder de visión falla por memoria
+
+
+class TestIntegrity(ModelFileCase):
+    """Condición C1 (README §4.6): hash fijado por nombre, verificado antes de cargar."""
+    EMPTY_SHA = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+
+    def test_matching_hash_loads(self):
+        llm = self.llm(pinned_sha256={'fake.gguf': self.EMPTY_SHA.upper()}, require_pinned=True)
+        self.assertGreaterEqual(llm.verify_ms, 0)
+
+    def test_mismatch_is_refused_before_backend(self):
+        with self.assertRaises(ModelIntegrityError):
+            self.llm(pinned_sha256={'fake.gguf': '0' * 64}, require_pinned=False)
+        self.assertEqual(FakeBackend.calls, [])
+
+    def test_unpinned_file(self):
+        with self.assertRaises(ModelIntegrityError):
+            self.llm(pinned_sha256={'other.gguf': self.EMPTY_SHA}, require_pinned=True)
+        self.llm(pinned_sha256={'other.gguf': self.EMPTY_SHA}, require_pinned=False)
+
+    def test_mmproj_is_verified_too(self):
+        mmproj = Path(self.tmp.name) / 'proj.gguf'
+        mmproj.write_bytes(b'x')
+        with self.assertRaises(ModelIntegrityError):
+            self.llm(mmproj_path=str(mmproj), require_pinned=True,
+                     pinned_sha256={'fake.gguf': self.EMPTY_SHA})
+        self.llm(mmproj_path=str(mmproj), require_pinned=True,
+                 pinned_sha256={'fake.gguf': self.EMPTY_SHA, 'proj.gguf': sha256_file(mmproj)})
+
+    def test_runtime_version(self):
+        check_runtime_version('', '9.9.9')
+        check_runtime_version('0.3.36', '0.3.36')
+        with self.assertRaises(ModelIntegrityError):
+            check_runtime_version('0.3.36', '0.3.37')
+
+    def test_project_config_pins_its_models(self):
+        cfg = LLMConfig.load()
+        self.assertTrue(cfg.require_pinned)
+        for path in (cfg.model_path, cfg.mmproj_path):
+            self.assertIn(Path(path).name, cfg.pinned_sha256)
+
+    @unittest.skipUnless(HAS_LLAMA, 'llama-cpp-python no instalado')
+    def test_installed_runtime_matches_pin(self):
+        import llama_cpp
+        check_runtime_version(LLMConfig.load().llama_cpp_version, llama_cpp.__version__)
 
 
 class TestMultimodal(ModelFileCase):

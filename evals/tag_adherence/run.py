@@ -146,13 +146,16 @@ def main(argv=None):
     ap.add_argument('--no-lang-hint', action='store_true', help='no indicar el idioma del usuario en cada turno')
     ap.add_argument('--runs', type=int, default=1, help='repeticiones por escenario')
     ap.add_argument('--only', help='ejecutar solo los escenarios cuyo id contenga este texto')
+    ap.add_argument('--allow-unpinned', action='store_true',
+                    help='permite un modelo candidato que no está en pinned_sha256 (README §4.6)')
     args = ap.parse_args(argv)
 
     cfg = LLMConfig.load()
     cfg = replace(cfg, model_path=args.model_path or cfg.model_path,
                   mmproj_path=args.mmproj or cfg.mmproj_path,
                   flash_attn=cfg.flash_attn and not args.no_flash_attn,
-                  use_grammar=(cfg.use_grammar or args.grammar) and not args.no_grammar)
+                  use_grammar=(cfg.use_grammar or args.grammar) and not args.no_grammar,
+                  require_pinned=cfg.require_pinned and not args.allow_unpinned)
     rep = Repertoire.load()
     t0 = time.perf_counter()
     llm = LocalLLM(cfg, rep)
