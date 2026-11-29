@@ -26,3 +26,9 @@ Modulo A/*.blg
 Modulo A/*.out
 Modulo A/*.xdv
 Modulo A/*.toc
+
+# Etica: paquetes de entrega (se regeneran desde cada Artifact) y audio sintético
+# del Artifact 4 (160 WAV, ~71 MB; se regeneran con pruebas/synth_audio.py).
+Etica/**/Entrega_*.zip
+Etica/Entrega_*.zip
+Etica/Artifact4/pruebas/audio/
