@@ -725,13 +725,29 @@ VRAM total \~4.6 GB (3.7 GB solo texto). La primera vez que se usa cada modalida
 
 ◆  De los finalistas de 4.6, solo Gemma 4 E4B tiene audio nativo: pasa a ser el modelo preferido.
 
+**— Voz humana real: idioma y emoción (2026-11-28, evals/voice\_real/)**
+
+Corpus públicos con voz real, convertidos a WAV 16 kHz mono como un micrófono: FLEURS (las mismas 60 frases leídas en inglés y en español latinoamericano, 120 clips) y RAVDESS (24 actores dicen "Kids are talking by the door" con 7 emociones, 168 clips). Se usó el prompt de producción, Gemma 4 E4B fijado (4.6) y 1 corrida.
+
+| Texto que acompaña al audio | Responde en inglés (voz EN) | Responde en español (voz ES) |
+| :---- | :---- | :---- |
+| Nada (**producción hoy** con voz sin texto) | **6.7%** | 100% |
+| `[idioma: el mismo del audio]` | 0% | 100% |
+| `[idioma: English]` correcto (requiere saber el idioma) | 85% | 100% |
+| Detección por el LLM \+ marca | 90% | 100% |
+| **Detección por el LLM \+ marca \+ "Reply in English." / "Responde en español."** | **100%** | **100%** |
+
+◆  **Idioma (ESC-01 del Artifact 4):** con voz real en inglés y sin texto, MONIKA responde en español 93% de las veces. Es peor que con voces sintéticas (Artifact 4). Pedir "el idioma del audio" no ayuda. Lo que funciona es un paso previo: el mismo LLM identifica el idioma del audio (acertó 120/120) y el turno lleva la marca más una instrucción en ese idioma, lo que da 100% en los dos idiomas. Costo medido: **\~250 ms** por turno de voz (p50), porque el audio se codifica dos veces. TTFT de la respuesta con audio: \~380–410 ms.
+
+◆  **Emoción por el tono (RAVDESS):** el LLM casi no la oye. Usado como clasificador, acierta 25% contra 14% de azar (el control solo con la transcripción da 14%: todo "neutral"). Reconoce neutral (96%) y algo de sorpresa (54%), pero anger, sadness y disgust dan 0%, y fear da 8%. Con el prompt de producción, la emoción percibida acierta 23%, y la del asistente casi siempre es neutral, aunque el tono sea triste o enojado. Con voz, el LLM percibe la emoción **por lo que se dice, no por cómo se dice**. Límite de la prueba: RAVDESS es actuado, solo en inglés y con una frase sin contenido emocional; en conversación real, el texto suele cargar la emoción.
+
 **— Consecuencias para otros módulos**
 
-◆  **STT:** deja de ser necesario para que el LLM entienda al usuario. Sí hace falta un VAD que detecte cuándo habla y corte el audio en turnos de ≤30 s. El idioma por turno, que antes daba el STT, queda pendiente: medir si el modelo responde en el idioma del audio sin la marca `[idioma: …]`.
+◆  **STT:** deja de ser necesario para que el LLM entienda al usuario. Sí hace falta un VAD que detecte cuándo habla y corte el audio en turnos de ≤30 s. El idioma por turno, que antes daba el STT: medido (2026-11-28), sin marca responde en español al 93% de la voz en inglés. Hace falta el paso de detección (ver arriba).
 
-◆  **Módulo A:** fuera del flujo desde 2026-10-16. El LLM percibe la emoción del usuario, también con voz, y la refleja en su respuesta (4.5). Falta medir qué tan bien la percibe del tono con audios reales.
+◆  **Módulo A:** fuera del flujo desde 2026-10-16. El LLM percibe la emoción del usuario, también con voz, y la refleja en su respuesta (4.5). Del tono casi no la percibe (RAVDESS, 25% contra 14% de azar, ver arriba); la percibe por el contenido.
 
-◆  **Módulo C:** en pausa (4.3). Se mide si el LLM percibe la emoción de la voz (p. ej. con audios de RAVDESS o CREMA-D). Si lo hace bien, no se implementa.
+◆  **Módulo C:** en pausa (4.3). Medido con RAVDESS (2026-11-28): el LLM casi no percibe la emoción del tono. Si la emoción de la voz importa para el producto, el Módulo C vuelve a ser candidato. Esa decisión está pendiente (9.1).
 
 ◆  **CV-A / CV-B:** se resuelve a favor de la visión nativa del LLM, sin modelo de visión aparte. La restricción crítica se mantiene: sin cámara activa, el LLM no ve.
 
@@ -880,7 +896,7 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ Mapear los parámetros tts de cada emoción al TTS elegido (Kokoro no tiene estilos emocionales nativos; evaluar velocidad/pitch o StyleTTS2).
 
-▸ Emoción del usuario con entrada por voz (4.7): medir si el LLM la percibe del tono con audios reales (RAVDESS / CREMA-D o grabaciones propias). ~~Elegir entre las opciones (a), (b) y (c).~~ Decidido (2026-10-16): la percibe el LLM (4.5). Se mide con evals/user\_emotion/.
+▸ ~~Emoción del usuario con entrada por voz (4.7): medir si el LLM la percibe del tono con audios reales (RAVDESS / CREMA-D o grabaciones propias).~~ Medido con RAVDESS (2026-11-28): casi no la percibe (ver "Emoción del tono de voz" más abajo). ~~Elegir entre las opciones (a), (b) y (c).~~ Decidido (2026-10-16): la percibe el LLM (4.5). Se mide con evals/user\_emotion/.
 
 ▸ Medir la percepción de la emoción del usuario (evals/user\_emotion/) con mensajes cortos y ambiguos dirigidos al asistente; el set actual es fácil para un LLM (4.1).
 
@@ -892,7 +908,9 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ ~~Entrada multimodal en src/monika/llm/: audio e imagen en el mensaje, warmup de las tres modalidades y el mmproj en config/llm.json.~~ Hecho (2026-10-16, 4.7). Falta video (frames) en src/.
 
-▸ Voz desde micrófono real: VAD, turnos de más de 30 s e idioma de la respuesta sin la marca `[idioma: …]`.
+▸ Voz desde micrófono real: VAD y turnos de más de 30 s. ~~Idioma de la respuesta sin la marca~~ Medido (2026-11-28, 4.7): sin marca falla (6.7% en inglés). Falta implementar en src/ la detección por el LLM con la marca y la instrucción (100%, +250 ms).
+
+▸ Emoción del tono de voz: el LLM casi no la percibe (RAVDESS, 25% contra 14% de azar, 4.7). Decidir si basta con la emoción del contenido o si se retoma el Módulo C. Falta medir con voz real en español y en conversación.
 
 ▸ Validar la adherencia al formato de tags con el LLM local elegido (tasa de tags válidos, uso excesivo de cambios).
 

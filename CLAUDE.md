@@ -108,7 +108,11 @@ In `src/` (2026-10-16): `mmproj_path` + `flash_attn` in `config/llm.json` (env `
 text/image/audio (`warmup_by_modality`). Gotcha: llama-cpp-python's `MTMDChatHandler` clears the KV cache on every
 call (+190 ms TTFT), so `LlamaCppBackend._create` sends text-only turns through the plain text handler and clears the KV
 once after a media turn. Tag eval re-run with flash_attn + mmproj: same quality, TTFT p50 59 ms.
-Open: how well the LLM reads emotion from the voice tone (needs real recordings), reply language for voice without `[idioma: …]`, VAD, video in src/.
+Real-voice eval (2026-11-28, `evals/voice_real/`, FLEURS EN/ES + RAVDESS, data in `/mnt/hdd/datasets`, prepare with
+`prepare.py --data-dir`): with voice and no text, replies to English speech come out in Spanish 93% of the time; an LLM
+language-ID pre-step + `[idioma: …]` + "Reply in English."/"Responde en español." gives 100%/100% at ~250 ms extra (not yet
+in src/). Emotion from tone alone is weak: 25% vs 14% chance (neutral 96%, anger/sadness/disgust 0%), so voice emotion comes
+from content. Open: implement language pre-step, VAD, Spanish real-voice emotion, video in src/.
 Live demo of the whole pipeline: `~/.venvs/MONIKA/bin/python demo_monika.py --model-path <x.gguf> [--mmproj <mmproj.gguf>]`
 (`/imagen <ruta> [texto]`, `/audio <ruta.wav> [texto]` in the chat).
 Real-time test UI (browser, mic push-to-talk or energy-VAD hands-free, image, optional local browser voice):
