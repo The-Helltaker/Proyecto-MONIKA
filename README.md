@@ -739,6 +739,8 @@ Corpus públicos con voz real, convertidos a WAV 16 kHz mono como un micrófono:
 
 ◆  **Idioma (ESC-01 del Artifact 4):** con voz real en inglés y sin texto, MONIKA responde en español 93% de las veces. Es peor que con voces sintéticas (Artifact 4). Pedir "el idioma del audio" no ayuda. Lo que funciona es un paso previo: el mismo LLM identifica el idioma del audio (acertó 120/120) y el turno lleva la marca más una instrucción en ese idioma, lo que da 100% en los dos idiomas. Costo medido: **\~250 ms** por turno de voz (p50), porque el audio se codifica dos veces. TTFT de la respuesta con audio: \~380–410 ms.
 
+◆  **Implementado (2026-11-28):** `LocalLLM.detect_language(partes_de_audio)` → `'en'`, `'es'` o None (prompt `LANGUAGE_ID_PROMPT`, temperatura 0, 4 tokens). `format_user_message(texto, lang=…, remind=True)` agrega después de la marca la instrucción en ese idioma (`LANGUAGE_REMINDERS`). Regla de los demos: si el turno trae texto, el idioma sale del texto, como antes. Si es solo voz, se detecta y se usa `remind=True`. Si la detección falla, el turno va sin marca. Se detecta en cada turno de voz, que es la configuración medida. Detectar una sola vez por conversación ahorraría los 250 ms, pero no está medido. evals/voice\_real/ usa estas mismas funciones.
+
 ◆  **Emoción por el tono (RAVDESS):** el LLM casi no la oye. Usado como clasificador, acierta 25% contra 14% de azar (el control solo con la transcripción da 14%: todo "neutral"). Reconoce neutral (96%) y algo de sorpresa (54%), pero anger, sadness y disgust dan 0%, y fear da 8%. Con el prompt de producción, la emoción percibida acierta 23%, y la del asistente casi siempre es neutral, aunque el tono sea triste o enojado. Con voz, el LLM percibe la emoción **por lo que se dice, no por cómo se dice**. Límite de la prueba: RAVDESS es actuado, solo en inglés y con una frase sin contenido emocional; en conversación real, el texto suele cargar la emoción.
 
 **— Consecuencias para otros módulos**
@@ -908,7 +910,7 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ ~~Entrada multimodal en src/monika/llm/: audio e imagen en el mensaje, warmup de las tres modalidades y el mmproj en config/llm.json.~~ Hecho (2026-10-16, 4.7). Falta video (frames) en src/.
 
-▸ Voz desde micrófono real: VAD y turnos de más de 30 s. ~~Idioma de la respuesta sin la marca~~ Medido (2026-11-28, 4.7): sin marca falla (6.7% en inglés). Falta implementar en src/ la detección por el LLM con la marca y la instrucción (100%, +250 ms).
+▸ Voz desde micrófono real: VAD y turnos de más de 30 s. ~~Idioma de la respuesta sin la marca~~ Medido (2026-11-28, 4.7): sin marca falla (6.7% en inglés). Implementada (2026-11-28): detección por el LLM con la marca y la instrucción, en src/ y en los dos demos (100%, +250 ms).
 
 ▸ Emoción del tono de voz: el LLM casi no la percibe (RAVDESS, 25% contra 14% de azar, 4.7). Decidir si basta con la emoción del contenido o si se retoma el Módulo C. Falta medir con voz real en español y en conversación.
 

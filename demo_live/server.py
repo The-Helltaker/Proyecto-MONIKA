@@ -70,24 +70,33 @@ class Session:
         text = (req.get('text') or '').strip()
         image, audio = req.get('image'), req.get('audio')
         lang = req.get('lang') or 'auto'
+        detect = lang == 'auto' and not text and bool(audio)
         if lang == 'auto':
-            # Con voz y sin texto no hay marca de idioma: es justo lo que falta medir (README §4.7).
             lang = guess_lang(text) if text else None
         elif lang == 'none':
             lang = None
         parts = []
         if image:
             parts.append(media_part(image, 'image'))
-        if audio:
-            parts.append(media_part(audio, 'audio'))
+        audio_part = media_part(audio, 'audio') if audio else None
+        if audio_part:
+            parts.append(audio_part)
         if parts and not self.llm.multimodal:
             raise ValueError('el servidor se cargó sin --mmproj: solo texto')
         if not text and not parts:
             raise ValueError('mensaje vacío')
 
-        msg = format_user_message(text, lang=lang)
+        # Solo voz: el LLM identifica el idioma del audio y el turno lleva la marca más la instrucción
+        # en ese idioma (README §4.7: sin esto, 93% de respuestas en español a voz en inglés).
+        detect_ms = None
+        if detect:
+            t_det = time.perf_counter()
+            lang = self.llm.detect_language([audio_part])
+            detect_ms = round((time.perf_counter() - t_det) * 1000, 1)
+        msg = format_user_message(text, lang=lang, remind=detect)
         content = (parts + ([{'type': 'text', 'text': msg}] if msg else [])) if parts else msg
-        emit({'type': 'input', 'llm_text': msg, 'lang': lang, 'image': bool(image), 'audio': bool(audio)})
+        emit({'type': 'input', 'llm_text': msg, 'lang': lang, 'image': bool(image), 'audio': bool(audio),
+              'detect_ms': detect_ms})
 
         messages = [{'role': 'system', 'content': self.system}, *self.history[-HISTORY_TURNS:],
                     {'role': 'user', 'content': content}]

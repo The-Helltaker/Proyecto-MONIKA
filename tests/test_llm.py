@@ -25,6 +25,7 @@ from monika.llm import (  # noqa: E402
     LLMConfig, LocalLLM, ThinkFilter, build_system_prompt, format_user_message, has_media, user_content,
 )
 from monika.llm import media  # noqa: E402
+from monika.llm import LANGUAGE_ID_PROMPT, LANGUAGE_REMINDERS, parse_language_code  # noqa: E402
 from monika.llm.engine import ModelIntegrityError, check_runtime_version, sha256_file  # noqa: E402
 
 spec = importlib.util.spec_from_file_location('tag_eval', ROOT / 'evals' / 'tag_adherence' / 'run.py')
@@ -248,6 +249,47 @@ class TestMultimodal(ModelFileCase):
             path.write_text(json.dumps({'model_path': 'a.gguf'}))
             with mock.patch.dict(os.environ, {'MONIKA_LLM_MMPROJ_PATH': 'p.gguf'}):
                 self.assertEqual(LLMConfig.load(path).mmproj_path, 'p.gguf')
+
+
+class TestVoiceLanguage(ModelFileCase):
+    """Turnos de solo voz (README §4.7): el LLM detecta el idioma y el turno lleva marca + instrucción."""
+
+    def setUp(self):
+        super().setUp()
+        self.mmproj = Path(self.tmp.name) / 'mmproj.gguf'
+        self.mmproj.write_bytes(b'')
+        self.wav = Path(self.tmp.name) / 'a.wav'
+        self.wav.write_bytes(media.silent_wav(0.5))
+
+    def test_detect_language_call(self):
+        FakeBackend.pieces = ['e', 'n']
+        llm = self.llm(mmproj_path=str(self.mmproj))
+        part = media.audio_part(self.wav)
+        self.assertEqual(llm.detect_language([part]), 'en')
+        call = FakeBackend.calls[-1]
+        self.assertEqual(call['messages'][0], {'role': 'system', 'content': LANGUAGE_ID_PROMPT})
+        self.assertEqual(call['messages'][1]['content'], [part])
+        self.assertEqual((call['grammar'], call['temperature'], call['max_tokens']), (None, 0.0, 4))
+
+    def test_detect_language_unrecognized_and_text_only(self):
+        FakeBackend.pieces = ['fr']
+        self.assertIsNone(self.llm(mmproj_path=str(self.mmproj)).detect_language([media.audio_part(self.wav)]))
+        with self.assertRaises(ValueError):
+            self.llm().detect_language([media.audio_part(self.wav)])
+
+    def test_parse_language_code(self):
+        self.assertEqual(parse_language_code('es'), 'es')
+        self.assertEqual(parse_language_code(' EN.'), 'en')
+        self.assertIsNone(parse_language_code('english'))
+        self.assertIsNone(parse_language_code(''))
+
+    def test_remind_adds_instruction_in_that_language(self):
+        self.assertEqual(format_user_message('', lang='en', remind=True), '[idioma: English]\nReply in English.')
+        self.assertEqual(format_user_message('hola', lang='es', remind=True),
+                         '[idioma: español]\nResponde en español.\nhola')
+        self.assertEqual(format_user_message('', lang='en'), '[idioma: English]')   # texto: sin cambios
+        self.assertEqual(format_user_message('', lang=None, remind=True), '')        # detección fallida
+        self.assertEqual(set(LANGUAGE_REMINDERS), {'en', 'es'})
 
 
 class TestGrammar(unittest.TestCase):

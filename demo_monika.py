@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 
 from monika.emotion import EmotionEvent, EmotionTagParser, Repertoire, Segment  # noqa: E402
 from monika.llm import (LLMConfig, LocalLLM, build_system_prompt, format_user_message,  # noqa: E402
-                        user_content)
+                        audio_part, user_content)
 
 SCRIPT = [
     ('es', 'Hoy por fin me aceptaron en la maestría que tanto quería, ¡no lo puedo creer!'),
@@ -114,9 +114,16 @@ def turn(text: str, lang, rep, llm, system: str, history: list, images=(), audio
     if text:
         print(f'  {C.BOLD}👤 Usuario:{C.RESET} {text}')
 
-    # 1. Mensaje para el LLM
+    # 1. Mensaje para el LLM. Solo voz: el LLM identifica el idioma del audio y el turno lleva la
+    # marca más la instrucción en ese idioma (README §4.7: sin esto, 93% de respuestas en español a voz en inglés).
     step(1, 'Mensaje que recibe el LLM')
-    msg = format_user_message(text, lang=lang)
+    remind = False
+    if audio and not text and lang is None:
+        t_det = time.perf_counter()
+        lang, remind = llm.detect_language([audio_part(p) for p in audio]), True
+        print(f'      {C.DIM}idioma del audio: {lang or "no detectado"} '
+              f'({(time.perf_counter() - t_det) * 1000:.0f} ms){C.RESET}')
+    msg = format_user_message(text, lang=lang, remind=remind)
     for line in (msg.splitlines()[:-1] if text else msg.splitlines()):
         print(f'      {C.YELLOW}{line}{C.RESET}')
     for path in [*images, *audio]:
@@ -194,7 +201,7 @@ def chat(rep, llm, system, history: list):
             text = ' '.join(rest[1:])
         if text or images or audio:
             try:
-                # Con voz y sin texto no hay marca de idioma: pendiente de medir (README §4.7).
+                # Con texto, el idioma sale del texto; solo voz: turn() lo detecta en el audio (README §4.7).
                 turn(text, guess_lang(text) if text else None, rep, llm, system, history, images, audio)
             except KeyboardInterrupt:            # cortar una respuesta larga sin salir
                 print(f'\n  {C.DIM}(respuesta interrumpida){C.RESET}')

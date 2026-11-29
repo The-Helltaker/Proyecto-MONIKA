@@ -17,6 +17,7 @@ from typing import Callable, Dict, Iterator, List, Mapping, Optional, Union
 from ..emotion.grammar import build_tag_grammar
 from ..emotion.repertoire import Repertoire
 from .media import warmup_parts
+from .prompt import LANGUAGE_ID_PROMPT, parse_language_code
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[3] / 'config' / 'llm.json'
 Messages = List[Dict[str, object]]   # content: str, o lista de partes (media.user_content)
@@ -238,6 +239,15 @@ class LocalLLM:
     def supports_audio(self) -> bool:
         check = getattr(self._backend, 'supports_audio', None)
         return bool(self.multimodal and check and check())
+
+    def detect_language(self, audio_parts: List[Dict[str, object]]) -> Optional[str]:
+        """Idioma hablado en el audio ('en', 'es' o None) con el mismo modelo: llamada corta a temperatura 0
+        (~250 ms medidos). Para turnos de solo voz, que no traen texto del que sacar el idioma (README §4.7)."""
+        if not self.multimodal:
+            raise ValueError('detect_language necesita el modelo cargado con mmproj_path')
+        messages = [{'role': 'system', 'content': LANGUAGE_ID_PROMPT},
+                    {'role': 'user', 'content': list(audio_parts)}]
+        return parse_language_code(''.join(self._backend.chat_stream(messages, None, 0.0, 4)))
 
     def stream(self, messages: Messages) -> Iterator[str]:
         """Fragmentos de texto de la respuesta, sin bloques <think>. Los mensajes pueden llevar

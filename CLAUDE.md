@@ -110,9 +110,10 @@ call (+190 ms TTFT), so `LlamaCppBackend._create` sends text-only turns through 
 once after a media turn. Tag eval re-run with flash_attn + mmproj: same quality, TTFT p50 59 ms.
 Real-voice eval (2026-11-28, `evals/voice_real/`, FLEURS EN/ES + RAVDESS, data in `/mnt/hdd/datasets`, prepare with
 `prepare.py --data-dir`): with voice and no text, replies to English speech come out in Spanish 93% of the time; an LLM
-language-ID pre-step + `[idioma: …]` + "Reply in English."/"Responde en español." gives 100%/100% at ~250 ms extra (not yet
-in src/). Emotion from tone alone is weak: 25% vs 14% chance (neutral 96%, anger/sadness/disgust 0%), so voice emotion comes
-from content. Open: implement language pre-step, VAD, Spanish real-voice emotion, video in src/.
+language-ID pre-step + `[idioma: …]` + "Reply in English."/"Responde en español." gives 100%/100% at ~250 ms extra. Implemented
+2026-11-28: `LocalLLM.detect_language(audio_parts)` + `format_user_message(text, lang=…, remind=True)`; both demos use it
+only for voice-only turns (text turns keep `guess_lang`); validated end-to-end with the production functions. Emotion from tone alone is weak: 25% vs 14% chance (neutral 96%, anger/sadness/disgust 0%), so voice emotion comes
+from content. Open: VAD, Spanish real-voice emotion, video in src/.
 Live demo of the whole pipeline: `~/.venvs/MONIKA/bin/python demo_monika.py --model-path <x.gguf> [--mmproj <mmproj.gguf>]`
 (`/imagen <ruta> [texto]`, `/audio <ruta.wav> [texto]` in the chat).
 Real-time test UI (browser, mic push-to-talk or energy-VAD hands-free, image, optional local browser voice):

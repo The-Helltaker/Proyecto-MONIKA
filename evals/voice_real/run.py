@@ -10,7 +10,8 @@ Prompt de producción, temperatura de config, 1 corrida. Variantes del texto que
   detect   el mismo LLM identifica el idioma del audio (llamada corta, temperatura 0) y luego se usa la
            marca de 'oracle' con ese idioma. Candidato con un paso extra: se mide su costo.
   detect_strong  como detect, más una instrucción en el idioma detectado ('Reply in English.' /
-           'Responde en español.'): el candidato de arreglo del Artifact 4 (ESC-01), sin saber el idioma.
+           'Responde en español.'). Es lo que corre en producción desde 2026-11-28: usa las mismas
+           funciones de src/ (LocalLLM.detect_language y format_user_message(remind=True)).
 
 Parte B, emoción por el tono (RAVDESS: 24 actores, la frase neutra "Kids are talking by the door"
 con 7 emociones). El texto no dice nada: si el LLM acierta, lo saca del tono.
@@ -41,7 +42,8 @@ sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT))
 
 from monika.emotion import EmotionEvent, EmotionTagParser, Repertoire  # noqa: E402
-from monika.llm import LLMConfig, LocalLLM, build_system_prompt, format_user_message, user_content  # noqa: E402
+from monika.llm import (LANGUAGE_ID_PROMPT, LLMConfig, LocalLLM, build_system_prompt,  # noqa: E402
+                        format_user_message, user_content)
 from demo_monika import quiet_stderr  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location('user_emotion_run', ROOT / 'evals' / 'user_emotion' / 'run.py')
@@ -57,10 +59,8 @@ EN_WORDS = {'the', 'you', 'is', 'to', 'and', 'it', 'that', 'of', 'a', 'in', 'you
             'are', 'i', 'my', 'how', "i'm", "it's", 'this', 'be', 'have', 'was', 'they', 'but', 'not', 'on',
             'do', 'can', 'there', "that's", 'sounds', 'really', 'oh', 'wow', 'interesting'}
 LANG_NAME = {'en': 'English', 'es': 'español'}
-DETECT_PROMPT = ('Identify the language the user speaks in the audio. '
-                 'Answer with only the code: en for English, es for Spanish.')
 AUDIO_MARKER = '[idioma: el mismo del audio]'
-LANG_INSTRUCTION = {'en': 'Reply in English.', 'es': 'Responde en español.'}
+VARIANTS_A = ('none', 'oracle', 'audio', 'detect', 'detect_strong')
 
 
 def reply_lang(text: str) -> str:
@@ -99,6 +99,7 @@ def main():
     ap.add_argument('--data-dir', type=Path, default=os.environ.get('MONIKA_VOICE_DATA'), required=False)
     ap.add_argument('--limit', type=int, help='solo los primeros N clips de cada corpus (prueba rápida)')
     ap.add_argument('--parts', default='AB', help='A (idioma), B (emoción) o AB')
+    ap.add_argument('--variants', default=','.join(VARIANTS_A), help='variantes de la parte A, separadas por comas')
     args = ap.parse_args()
     if not args.data_dir:
         ap.error('falta --data-dir (o MONIKA_VOICE_DATA)')
@@ -115,8 +116,7 @@ def main():
         llm = LocalLLM(cfg, rep)
     print(f'modelo listo en {(time.perf_counter() - t0):.1f} s (verificación {llm.verify_ms:.0f} ms)', flush=True)
     system = build_system_prompt(cfg.persona, rep)
-    fast = replace(cfg, temperature=0.0, max_tokens=4)
-    rows = []
+    rows, detections = [], []
 
     def audio_msg(c, text):
         return user_content(text, audio=[args.data_dir / c['path']])
@@ -125,19 +125,18 @@ def main():
     if 'A' in args.parts:
         for c in fleurs:
             base = {k: c[k] for k in ('id', 'corpus', 'lang', 'gender', 'duration_s')}
-            # detect: paso corto de identificación
-            llm.cfg = fast
-            raw_d, _, det_ms = timed(llm, [{'role': 'system', 'content': DETECT_PROMPT},
-                                           {'role': 'user', 'content': audio_msg(c, '')}])
-            m = re.search(r'\b(en|es)\b', raw_d.lower())
-            detected = m.group(1) if m else None
-            llm.cfg = cfg
+            # detect: paso corto de identificación, el mismo de producción
+            t_det = time.perf_counter()
+            with quiet_stderr():
+                detected = llm.detect_language(audio_msg(c, ''))
+            det_ms = (time.perf_counter() - t_det) * 1000
+            detections.append({'id': c['id'], 'lang': c['lang'], 'detected': detected, 'ms': round(det_ms, 1)})
             turns = {'none': '', 'oracle': format_user_message('', lang=c['lang']),
                      'audio': AUDIO_MARKER,
-                     'detect': format_user_message('', lang=detected) if detected else '',
-                     'detect_strong': (format_user_message('', lang=detected) + '\n' + LANG_INSTRUCTION[detected])
-                                      if detected else ''}
-            for variant, text in turns.items():
+                     'detect': format_user_message('', lang=detected),
+                     'detect_strong': format_user_message('', lang=detected, remind=True)}
+            for variant in args.variants.split(','):
+                text = turns[variant]
                 raw, ttft, total = timed(llm, [{'role': 'system', 'content': system},
                                                {'role': 'user', 'content': audio_msg(c, text)}])
                 rl = reply_lang(raw)
@@ -189,10 +188,10 @@ def main():
                        'unknown_pct': pct(r['reply_lang'] == 'unknown' for r in xs),
                        'ttft_ms_p50': p50(r['ttft_ms'] for r in xs)}
                 for lang in ('en', 'es') for xs in [[r for r in A if r['variant'] == v and r['lang'] == lang]]}
-            for v in ('none', 'oracle', 'audio', 'detect', 'detect_strong')}
-        det = [r for r in A if r['variant'] == 'detect']
+            for v in args.variants.split(',')}
+        det = detections
         summary['A_detect_step'] = {'accuracy_pct': pct(r['detected'] == r['lang'] for r in det),
-                                    'ms_p50': p50(r['detect_ms'] for r in det),
+                                    'ms_p50': p50(r['ms'] for r in det),
                                     'by_lang': {l: pct(r['detected'] == l for r in det if r['lang'] == l)
                                                 for l in ('en', 'es')}}
     B = [r for r in rows if r['part'] == 'B']
@@ -223,7 +222,7 @@ def main():
     path = res / f'voice_real_{Path(cfg.model_path).stem}_{stamp}.json'
     path.write_text(json.dumps({'model': Path(cfg.model_path).name, 'mmproj': Path(cfg.mmproj_path).name,
                                 'temperature': cfg.temperature, 'seed': cfg.seed, 'limit': args.limit,
-                                'detect_prompt': DETECT_PROMPT, 'audio_marker': AUDIO_MARKER,
+                                'detect_prompt': LANGUAGE_ID_PROMPT, 'variants_A': args.variants, 'audio_marker': AUDIO_MARKER,
                                 'summary': summary, 'rows': rows}, ensure_ascii=False, indent=1))
     print(json.dumps(summary, ensure_ascii=False, indent=1))
     print(f'→ {path}')
