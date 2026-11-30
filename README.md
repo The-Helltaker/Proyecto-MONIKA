@@ -753,6 +753,27 @@ Corpus públicos con voz real, convertidos a WAV 16 kHz mono como un micrófono:
 
 ◆  **CV-A / CV-B:** se resuelve a favor de la visión nativa del LLM, sin modelo de visión aparte. La restricción crítica se mantiene: sin cámara activa, el LLM no ve.
 
+## **\> 4.8 Voz de salida (TTS) y avatar de la demo**
+
+**DECISIÓN (2026-11-30): Piper como TTS para la primera versión funcional.** Kokoro y StyleTTS2 siguen como candidatos de calidad (4.1, histórico), pero Piper ya está probado en el proyecto (Artifact 4) y tiene voces en español y en inglés.
+
+◆  **Seguridad:** corre en el mismo proceso, en CPU (onnxruntime). No usa red y no escribe audio en disco. Las voces se verifican por SHA-256 antes de cargar, igual que el LLM (4.6).
+
+◆  **Velocidad (medido en el equipo de desarrollo):** es_MX-claude-high sintetiza 5.0 s de audio en 135 ms, y en_US-hfc\_female-medium 5.7 s en 136 ms (RTF ≈ 0.03). Las voces "high" de 114 MB (es_AR-daniela, en_US-lessac) tardan 4–5× más y no se usan. Carga: \~0.6 s por voz.
+
+◆  **Calidad:** las voces son naturales para su tamaño, pero no tienen estilos emocionales. La emoción se expresa con la velocidad (`tts.speed` → `length_scale = 1/speed`). Piper no controla el tono, así que `tts.pitch` se ignora por ahora. El avatar carga la mayor parte de la expresión.
+
+| COMPONENTE | TTS Engine |
+| :---- | :---- |
+| **Implementación** | src/monika/tts/ — `LocalTTS(TTSConfig.load()).synthesize(texto, lang, tts_params) → bytes WAV` |
+| **Configuración** | config/tts.json (voz por idioma, `pinned_sha256`, `require_pinned`); sobrescribible con MONIKA\_TTS\_CONFIG |
+| **Input** | Segment del Emotion Tag Parser (una oración, ya sin tags) \+ idioma del turno \+ `tts` de su emoción |
+| **Output** | WAV mono 22.05 kHz, una oración por clip |
+
+**Avatar de la demo (demo\_live/, 2026-11-30).** Holograma procedural en Three.js (r187, servido en local, sin CDN): un núcleo de luz con rostro, partículas, anillos y bloom. El color, el movimiento y la expresión cambian con cada EmotionEvent, y la boca sigue la amplitud del audio del TTS. Eso es el lip sync provisional; el Módulo B (4.2) sigue pendiente. El cambio de emoción se aplica cuando empieza a sonar su segmento, no cuando llega el texto, y respeta `min_hold_ms`. Tiene un modo pirámide (4 vistas para una pirámide holográfica de Pepper's ghost). Si se le da un modelo .vrm (VRoid Studio), lo muestra con expresiones por emoción, parpadeo y boca sincronizada (three-vrm 3.6). El archivo se lee en el navegador y no se sube a ningún lado.
+
+◆  **Personaje VRM (2026-11-30):** tiene dos estilos. "Holograma" es semitransparente, teñido con el color de la emoción y conserva en parte los colores del modelo; lleva brillo de borde, líneas de escaneo, una banda que recorre el cuerpo, cortes de señal ocasionales y está sobre el proyector y las partículas. "Natural" muestra los colores originales del modelo. El personaje tiene postura por emoción (inclinar la cabeza, bajar los hombros, inclinarse hacia adelante), respiración, mirada a la cámara y reacciones al escuchar (asentir) y al pensar. Hay tres encuadres (cercano, medio, cuerpo entero); la pirámide usa cuerpo entero. El personaje de MONIKA será original, hecho en VRoid Studio.
+
 # **// 5\. TOOL CALLING Y HERRAMIENTAS EXTERNAS**
 
 El LLM puede invocar herramientas externas mediante un orquestador de tool calling. El LLM decide qué herramienta usar, el orquestador la ejecuta, recibe el resultado y lo devuelve al LLM para incorporarlo en la respuesta.
@@ -896,7 +917,7 @@ Candidatos para cada capa del sistema. Decisiones finales se toman durante la im
 
 ▸ Repertorio final de emociones del asistente (config/emotions.json): ¿las 10 actuales o se agregan otras (p. ej. surprise, pride, playful, embarrassment)? Depende de los assets del avatar y del TTS elegido.
 
-▸ Mapear los parámetros tts de cada emoción al TTS elegido (Kokoro no tiene estilos emocionales nativos; evaluar velocidad/pitch o StyleTTS2).
+▸ Mapear los parámetros tts de cada emoción al TTS elegido (Kokoro no tiene estilos emocionales nativos; evaluar velocidad/pitch o StyleTTS2). Primera versión (2026-11-30, 4.8): Piper con la velocidad por emoción; el tono todavía no.
 
 ▸ ~~Emoción del usuario con entrada por voz (4.7): medir si el LLM la percibe del tono con audios reales (RAVDESS / CREMA-D o grabaciones propias).~~ Medido con RAVDESS (2026-11-28): casi no la percibe (ver "Emoción del tono de voz" más abajo). ~~Elegir entre las opciones (a), (b) y (c).~~ Decidido (2026-10-16): la percibe el LLM (4.5). Se mide con evals/user\_emotion/.
 

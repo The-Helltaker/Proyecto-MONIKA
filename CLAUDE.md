@@ -119,6 +119,15 @@ Live demo of the whole pipeline: `~/.venvs/MONIKA/bin/python demo_monika.py --mo
 Real-time test UI (browser, mic push-to-talk or energy-VAD hands-free, image, optional local browser voice):
 `~/.venvs/MONIKA/bin/python demo_live/server.py --model-path <x.gguf> --mmproj <mmproj.gguf>` → http://127.0.0.1:8765.
 Dev tool only (production opens no ports): loopback only, Host/Origin checked, nothing written to disk.
+**TTS + avatar (2026-11-30, README §4.8):** `src/monika/tts/` (`LocalTTS(TTSConfig.load()).synthesize(text, lang, tts)`,
+Piper in-process, voices in `/mnt/hdd/models/piper`, SHA-256 pinned in `config/tts.json`; speed → length_scale, pitch
+ignored; ~60–140 ms per sentence). `demo_live` synthesizes each parser segment in a worker thread (`Speaker`) and
+streams `speech` events; the page (`demo_live/static/avatar.js`, Three.js r187 + three-vrm 3.6 vendored in
+`demo_live/vendor/`, CSP self-only) draws a procedural hologram (bloom, emotion colour/face, mouth = audio RMS),
+switches emotion when its clip starts (min_hold_ms), has presentation (P) and Pepper's-ghost pyramid (H) modes, and
+loads a `.vrm` (file picker/drag-drop or `--vrm <file>`; VRM styles holo/natural via injected MeshBasicMaterial shader, emotion poses, framing close/medium/full with F; normalized hips bone has a rest offset, add to it). The demo character is `Avatars/Monika_demo.vrm` (original, made by the user in VRoid Studio, VRM 1.0, licence
+`onlyAuthor`/`personalNonProfit`, versioned on purpose); full-body/pyramid framing fits the measured model top, not the head bone. First audio ≈ 0.6 s after send. Cold start from the HDD ≈ 100 s.
+Headless check used Playwright + SwiftShader from the scratchpad (not part of the repo).
 
 ## Módulo A implementation
 

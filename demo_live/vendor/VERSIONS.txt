@@ -1,0 +1,3 @@
+three 0.187.0 (MIT) sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==
+@pixiv/three-vrm 3.6.0 (MIT) sha512-jqQACZ6f+VAy/h+WLi8FPWh9Z6yZxQcM5jf9mWTZxaEzYoG7RXA99A7wBP2d4Rwy7yLzASSdjSXGS2fO4K0WLQ==
+Copiados de los tarballs de registry.npmjs.org (integridad verificada). Se sirven en local: la demo no carga nada de internet.

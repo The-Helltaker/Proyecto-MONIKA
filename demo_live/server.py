@@ -1,9 +1,9 @@
 """Entorno de prueba en tiempo real de MONIKA: interfaz web local sobre el pipeline real.
 
 Lo que corre es lo mismo que en demo_monika.py: LLM local en este proceso (llama-cpp-python) →
-Emotion Tag Parser → eventos de emoción (avatar) y segmentos de texto limpio (voz). El navegador solo
-es la pantalla: graba el micrófono, muestra el avatar provisional y, si se activa, lee los segmentos
-con una voz local del sistema como sustituto del TTS (aún no elegido, README §9.1).
+Emotion Tag Parser → eventos de emoción (avatar) y segmentos de texto limpio → TTS local (Piper, en
+este proceso, README §4.8). El navegador es la pantalla: graba el micrófono, reproduce la voz y dibuja
+el avatar holográfico (Three.js servido en local) o un modelo .vrm.
 
 Seguridad de los datos: herramienta de desarrollo, no la arquitectura de producción (que no abre
 puertos, README §4.6). Escucha solo en 127.0.0.1, rechaza peticiones con Host u Origin ajenos
@@ -12,12 +12,14 @@ historial vive en memoria y se borra con «Nueva conversación» o al cerrar.
 
 Uso (desde la raíz del repo):
     ~/.venvs/MONIKA/bin/python demo_live/server.py --model-path <x.gguf> [--mmproj <mmproj.gguf>] [--port 8765]
-y abrir http://127.0.0.1:8765 en el navegador.
+y abrir http://127.0.0.1:8765 en el navegador. Opciones: --vrm <modelo.vrm> (avatar VRoid), --no-tts.
+La página tiene una Content-Security-Policy que solo permite cargar recursos de este mismo servidor.
 """
 import argparse
 import base64
 import binascii
 import json
+import queue
 import sys
 import threading
 import time
@@ -34,10 +36,56 @@ from demo_monika import guess_lang, quiet_stderr  # noqa: E402
 from monika.emotion import EmotionEvent, EmotionTagParser, Repertoire, Segment  # noqa: E402
 from monika.llm import LLMConfig, LocalLLM, build_system_prompt, format_user_message  # noqa: E402
 from monika.llm.media import MAX_AUDIO_S, wav_duration_s  # noqa: E402
+from monika.tts import LocalTTS, TTSConfig  # noqa: E402
 
 MAX_BODY = 25 * 1024 * 1024              # imagen reducida en el navegador + ≤30 s de WAV 16 kHz
 IMAGE_MIMES = ('image/png', 'image/jpeg', 'image/webp')
 HISTORY_TURNS = 4                        # mismos mensajes previos que demo_monika.py
+STATIC_TYPES = {'.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+                '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8'}
+# Solo recursos de este servidor: aunque la página tuviera un error, no puede cargar nada de internet
+# ni mandar datos fuera (connect-src 'self').
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+       "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; "
+       "worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+
+class Speaker:
+    """Sintetiza los segmentos en un hilo aparte (el LLM sigue generando) y los manda en orden."""
+
+    def __init__(self, tts: LocalTTS, rep: Repertoire, lang, emit, clock):
+        self.tts, self.rep, self.lang, self.emit, self.clock = tts, rep, lang, emit, clock
+        self.q: queue.Queue = queue.Queue()
+        self.n, self.first_ms, self.synth_ms, self.error = 0, None, 0.0, None
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def put(self, seg: Segment):
+        self.q.put(seg)
+
+    def _run(self):
+        while (seg := self.q.get()) is not None:
+            if self.error:
+                continue                     # el cliente se fue: se vacía la cola sin sintetizar
+            try:
+                spec = self.rep.get(seg.emotion)
+                t0 = time.perf_counter()
+                wav = self.tts.synthesize(seg.text, self.lang or guess_lang(seg.text), spec.tts)
+                dt = (time.perf_counter() - t0) * 1000
+                self.synth_ms += dt
+                self.first_ms = self.first_ms or self.clock()
+                self.emit({'type': 'speech', 'seq': self.n, 'text': seg.text, 'emotion': seg.emotion,
+                           'intensity': seg.intensity, 'avatar': spec.avatar, 'tts': spec.tts,
+                           'synth_ms': round(dt, 1), 't_ms': self.clock(),
+                           'audio': 'data:audio/wav;base64,' + base64.b64encode(wav).decode()})
+                self.n += 1
+            except Exception as e:           # noqa: BLE001 — se informa al terminar el turno
+                self.error = e
+
+    def close(self) -> dict:
+        self.q.put(None)
+        self.thread.join()
+        return {'speech_clips': self.n, 'first_audio_ms': self.first_ms, 'synth_ms': round(self.synth_ms, 1)}
 
 
 def media_part(data_uri: str, kind: str) -> dict:
@@ -61,8 +109,8 @@ def media_part(data_uri: str, kind: str) -> dict:
 
 
 class Session:
-    def __init__(self, llm: LocalLLM, rep: Repertoire, system: str):
-        self.llm, self.rep, self.system = llm, rep, system
+    def __init__(self, llm: LocalLLM, rep: Repertoire, system: str, tts: LocalTTS = None):
+        self.llm, self.rep, self.system, self.tts = llm, rep, system, tts
         self.history: list = []
         self.lock = threading.Lock()     # una generación a la vez: el modelo es uno solo
 
@@ -115,8 +163,11 @@ class Session:
             emit({'type': 'segment', 'text': seg.text, 'emotion': seg.emotion,
                   'intensity': seg.intensity, 't_ms': ms()})
 
+        speaker = Speaker(self.tts, self.rep, lang, emit, ms) if self.tts and req.get('speak', True) else None
         parser.on_emotion(on_emotion)
         parser.on_segment(on_segment)
+        if speaker:
+            parser.on_segment(speaker.put)
         raw = []
         stream = self.llm.stream(messages)
         try:
@@ -124,9 +175,15 @@ class Session:
                 stats['ttft_ms'] = stats['ttft_ms'] or ms()
                 raw.append(piece)
                 parser.feed(piece)
+                if speaker and speaker.error:
+                    raise speaker.error  # p. ej. BrokenPipe: el navegador cortó
             parser.finish()
         finally:
             stream.close()               # si el navegador cortó, se detiene la generación
+            if speaker:
+                stats.update(speaker.close())
+        if speaker and speaker.error:
+            raise speaker.error
         raw_text = ''.join(raw).strip()
         # Los medios quedan en el historial como nota de texto (igual que demo_monika.py).
         notes = [n for n, on in (('[el usuario mandó una imagen]', image), ('[el usuario mandó un audio]', audio)) if on]
@@ -135,7 +192,20 @@ class Session:
         emit({'type': 'done', 'raw': raw_text, 'total_ms': ms(), **stats})
 
 
-def make_handler(session: Session, info: dict, port: int):
+def static_file(rel: str):
+    """Archivo bajo demo_live/vendor o demo_live/static, sin salir de esas carpetas (sin '..' ni enlaces)."""
+    rel = rel.split('?', 1)[0]
+    top = rel.split('/', 1)[0]
+    if top not in ('vendor', 'static'):
+        return None
+    base = (HERE / top).resolve()
+    path = (HERE / rel).resolve()
+    if not path.is_relative_to(base) or not path.is_file() or path.suffix not in STATIC_TYPES:
+        return None
+    return path
+
+
+def make_handler(session: Session, info: dict, port: int, vrm_path: Path = None):
     allowed_hosts = {f'127.0.0.1:{port}', f'localhost:{port}'}
     allowed_origins = {f'http://{h}' for h in allowed_hosts}
 
@@ -160,6 +230,8 @@ def make_handler(session: Session, info: dict, port: int):
             self.send_header('Content-Type', ctype)
             self.send_header('Content-Length', str(len(body)))
             self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Content-Security-Policy', CSP)
             self.end_headers()
             self.wfile.write(body)
 
@@ -173,6 +245,10 @@ def make_handler(session: Session, info: dict, port: int):
                 self._send(200, (HERE / 'index.html').read_bytes(), 'text/html; charset=utf-8')
             elif self.path == '/api/info':
                 self._json(200, info)
+            elif self.path == '/avatar.vrm' and vrm_path:
+                self._send(200, vrm_path.read_bytes(), 'model/gltf-binary')
+            elif (path := static_file(self.path.lstrip('/'))) is not None:
+                self._send(200, path.read_bytes(), STATIC_TYPES[path.suffix])
             else:
                 self.send_error(404)
 
@@ -206,9 +282,13 @@ def make_handler(session: Session, info: dict, port: int):
                 self.send_header('Cache-Control', 'no-store')
                 self.end_headers()
 
+                out_lock = threading.Lock()  # el hilo del TTS también escribe
+
                 def emit(obj):
-                    self.wfile.write((json.dumps(obj, ensure_ascii=False) + '\n').encode())
-                    self.wfile.flush()
+                    line = (json.dumps(obj, ensure_ascii=False) + '\n').encode()
+                    with out_lock:
+                        self.wfile.write(line)
+                        self.wfile.flush()
                 try:
                     session.turn(req, emit)
                 except (BrokenPipeError, ConnectionResetError):
@@ -226,7 +306,11 @@ def main():
     ap.add_argument('--model-path', default='')
     ap.add_argument('--mmproj', default='', help='proyector multimodal: habilita micrófono e imágenes (README §4.7)')
     ap.add_argument('--port', type=int, default=8765)
+    ap.add_argument('--vrm', type=Path, help='modelo .vrm (VRoid Studio) para el avatar; se sirve solo en /avatar.vrm')
+    ap.add_argument('--no-tts', action='store_true', help='sin voz de salida (solo texto y avatar)')
     args = ap.parse_args()
+    if args.vrm and not args.vrm.is_file():
+        ap.error(f'no existe {args.vrm}')
 
     rep = Repertoire.load()
     cfg = LLMConfig.load()
@@ -237,6 +321,12 @@ def main():
         llm = LocalLLM(cfg, rep)
     print(f'Listo en {time.perf_counter() - t0:.1f} s · multimodal: {"sí" if llm.multimodal else "no"}'
           f'{" (con audio)" if llm.supports_audio else ""}')
+    tts = None
+    if not args.no_tts:
+        t0 = time.perf_counter()
+        tts = LocalTTS(TTSConfig.load())
+        tts.synthesize('Hola.', tts.cfg.default_lang)   # warmup de onnxruntime
+        print(f'Voz lista en {time.perf_counter() - t0:.1f} s · {", ".join(Path(v).stem for v in tts.cfg.voices.values())}')
 
     info = {
         'model': Path(cfg.model_path).name,
@@ -246,9 +336,12 @@ def main():
         'emotions': {n: {'avatar': rep.get(n).avatar, 'tts': rep.get(n).tts,
                          'description': rep.get(n).description} for n in rep.names},
         'warmup_ms': {k: round(v) for k, v in llm.warmup_by_modality.items()},
+        'tts': {lang: Path(v).stem for lang, v in tts.cfg.voices.items()} if tts else None,
+        'vrm': bool(args.vrm),
     }
-    session = Session(llm, rep, build_system_prompt(cfg.persona, rep))
-    server = ThreadingHTTPServer(('127.0.0.1', args.port), make_handler(session, info, args.port))
+    session = Session(llm, rep, build_system_prompt(cfg.persona, rep), tts)
+    server = ThreadingHTTPServer(('127.0.0.1', args.port),
+                                 make_handler(session, info, args.port, args.vrm.resolve() if args.vrm else None))
     print(f'\nAbre http://127.0.0.1:{args.port} en el navegador (Ctrl+C para cerrar).', flush=True)
     try:
         server.serve_forever()
