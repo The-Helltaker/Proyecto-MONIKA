@@ -34,6 +34,8 @@ header .model { color: var(--muted); font-size: 12.5px; }
 header .tools { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
 header .local { font-size: 12px; color: var(--muted); }
 header .local b { color: var(--ok); font-weight: 600; }
+header .local.net b { color: #ffb347; }
+.toolcall { font: 12px var(--mono); color: #ffb347; margin: 3px 0; }
 .tbtn { height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); font-size: 13px; }
 .tbtn:hover:not(:disabled) { border-color: var(--accent); }
 .tbtn.on { border-color: var(--glow); color: var(--glow); box-shadow: 0 0 12px -4px var(--glow); }
@@ -115,7 +117,7 @@ textarea:focus { border-color: var(--accent); }
 .btn.rec { background: var(--danger); border-color: var(--danger); color: #fff; box-shadow: 0 0 16px -2px var(--danger); }
 .opts { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
 .opts label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
-.opts select { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+.opts select, #voiceSel { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
 .meter { width: 54px; height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .meter i { display: block; height: 100%; width: 0; background: var(--ok); }
 .status { margin-left: auto; font-family: var(--mono); font-size: 11.5px; }
@@ -132,6 +134,46 @@ body.pyramid main { grid-template-columns: 1fr; }
 body.pyramid .stage { background: #000; cursor: none; }
 body:not(.present):not(.pyramid) .hint { display: none; }
 
+/* ── Inicio y guion ───────────────────────────────────────────────── */
+.intro { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; text-align: center;
+  background: radial-gradient(ellipse at 50% 60%, rgba(40, 90, 160, .25), transparent 60%), rgba(2, 4, 10, .92);
+  transition: opacity .8s; }
+.intro.gone { opacity: 0; pointer-events: none; }
+.intro h2 { font-size: clamp(40px, 7vw, 84px); letter-spacing: .4em; margin: 0 0 6px .4em; font-weight: 700;
+  background: linear-gradient(90deg, #fff, var(--glow)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 22px color-mix(in srgb, var(--glow) 55%, transparent)); }
+.intro p { color: var(--muted); margin: 0 0 28px; letter-spacing: .12em; }
+.intro .go { font-size: 17px; padding: 12px 34px; border-radius: 999px; border: 1px solid var(--glow); color: var(--glow);
+  background: rgba(10, 30, 50, .6); box-shadow: 0 0 26px -6px var(--glow); letter-spacing: .1em; }
+.intro .go:disabled { opacity: .5; cursor: wait; }
+.intro .skip { display: block; margin: 14px auto 0; background: none; border: 0; color: var(--muted); font-size: 13px; text-decoration: underline; }
+.script { position: absolute; right: 12px; top: 50px; z-index: 6; width: min(360px, 92vw); display: none;
+  background: rgba(8, 14, 28, .97); border: 1px solid var(--line); border-radius: 12px; padding: 8px; box-shadow: 0 12px 40px #000; }
+.script.open { display: grid; gap: 4px; }
+.script button { text-align: left; background: var(--panel-2); border: 1px solid transparent; border-radius: 8px; padding: 7px 10px; font-size: 13.5px; }
+.script button:hover:not(:disabled) { border-color: var(--accent); }
+.script button:disabled { opacity: .45; }
+.script kbd { font: 12px var(--mono); color: var(--glow); margin-right: 8px; }
+.script small { display: block; color: var(--muted); font-size: 11.5px; margin: 2px 0 0 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.persona { position: absolute; right: 12px; top: 50px; z-index: 6; width: min(380px, 94vw); display: none;
+  background: rgba(8, 14, 28, .97); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 12px 40px #000; }
+.persona.open { display: grid; gap: 9px; }
+.persona h3 { margin: 0; font-size: 14px; letter-spacing: .06em; }
+.persona .presets { display: flex; flex-wrap: wrap; gap: 5px; }
+.persona .presets button { font-size: 12.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); }
+.persona .presets button.on { border-color: var(--glow); color: var(--glow); }
+.persona label { display: grid; grid-template-columns: 96px 1fr 30px; align-items: center; gap: 8px; font-size: 13px; }
+.persona label span:last-child { font: 12px var(--mono); color: var(--muted); text-align: right; }
+.persona input[type=range] { accent-color: var(--glow); }
+.persona .mood { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.persona .note { margin: 0; }
+.bar { flex: 1; height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffb347, #ff4d4d); transition: width .6s; }
+.hudmood { display: none; align-items: center; gap: 7px; font: 11.5px var(--mono); color: #ff8a7a; padding-left: 4px; letter-spacing: .06em; }
+.hudmood.on { display: flex; }
+.hudmood .bar { width: 90px; flex: none; }
+
 @media (max-width: 900px) {
   main { grid-template-columns: 1fr; grid-template-rows: 46vh 1fr; }
   .chat { border-left: 0; border-top: 1px solid var(--line); }
@@ -141,6 +183,14 @@ body:not(.present):not(.pyramid) .hint { display: none; }
 </style>
 </head>
 <body>
+<div class="intro" id="intro">
+  <div>
+    <h2>MONIKA</h2>
+    <p>Asistente holográfica · 100% local</p>
+    <button class="go" id="startBtn" disabled>Cargando…</button>
+    <button class="skip" id="skipBtn">entrar sin saludo</button>
+  </div>
+</div>
 <div class="app">
   <header>
     <h1 class="logo">MONIKA</h1>
@@ -152,10 +202,20 @@ body:not(.present):not(.pyramid) .hint { display: none; }
       <input type="file" id="vrmInput" accept=".vrm" hidden>
       <button class="tbtn" id="styleBtn" title="Estilo del modelo VRM: holograma o colores naturales" hidden>Estilo: holograma</button>
       <button class="tbtn" id="frameBtn" title="Encuadre del modelo VRM (F)" hidden>Encuadre: medio</button>
+      <button class="tbtn" id="personaBtn" title="Personalidad de MONIKA (en vivo)">Personalidad</button>
+      <button class="tbtn" id="scriptBtn" title="Guion de la demo (teclas 1–9)">Guion</button>
       <button class="tbtn" id="presentBtn" title="Modo presentación (P)">Presentación</button>
       <button class="tbtn" id="pyramidBtn" title="Pirámide holográfica (H) · Esc para salir">Pirámide</button>
     </div>
-    <span class="local">🔒 <b>Todo local</b> · 127.0.0.1 · nada se guarda</span>
+    <span class="local" id="localBadge">🔒 <b>Todo local</b> · 127.0.0.1 · nada se guarda</span>
+    <div class="script" id="script" role="menu" aria-label="Guion de la demo"></div>
+    <div class="persona" id="persona" aria-label="Personalidad">
+      <h3>PERSONALIDAD</h3>
+      <div class="presets" id="presets"></div>
+      <div id="sliders"></div>
+      <div class="mood">Molestia <span class="bar"><i id="moodBar"></i></span> <button class="tbtn" id="forgiveBtn" title="Borra el resentimiento acumulado">Hacer las paces</button></div>
+      <p class="note">Se aplica desde el siguiente mensaje. La molestia sube cuando MONIKA se enoja y baja según su rencor.</p>
+    </div>
   </header>
   <main>
     <section class="stage" id="stage" aria-label="Avatar">
@@ -164,10 +224,11 @@ body:not(.present):not(.pyramid) .hint { display: none; }
       <div class="hud">
         <div class="emo"><span class="dot"></span><span class="name" id="emoName">neutral</span><span class="int" id="emoInt">1.0</span></div>
         <div class="state" id="state">en espera</div>
+        <div class="hudmood" id="hudmood">MOLESTA <span class="bar"><i id="hudMoodBar"></i></span></div>
       </div>
       <div class="timeline" id="timeline"></div>
       <div class="subs" id="subs"></div>
-      <div class="hint" id="hint">Mantén <b>Espacio</b> para hablar · <b>F</b> encuadre · <b>P</b> salir de presentación</div>
+      <div class="hint" id="hint">Mantén <b>Espacio</b> para hablar · <b>1–9</b> guion · <b>F</b> encuadre · <b>P</b> salir de presentación</div>
       <div class="drop">Suelta el modelo .vrm</div>
     </section>
 
@@ -196,7 +257,9 @@ body:not(.present):not(.pyramid) .hint { display: none; }
               <option value="en">English</option>
             </select>
           </label>
-          <label title="Voz local (Piper) con la velocidad de cada emoción"><input type="checkbox" id="voice" checked> Voz</label>
+          <label title="Voz local con la emoción de cada fragmento"><input type="checkbox" id="voice" checked> Voz</label>
+          <select id="voiceSel" title="Motor de voz (en español; en inglés cada motor usa su voz inglesa)"></select>
+          <label title="Permite consultar clima, noticias, Wikipedia y la ubicación por IP. Solo sale la consulta, nunca la conversación."><input type="checkbox" id="internet"> 🌐 Internet</label>
           <label title="Graba sola cuando detecta voz y envía al callarte (detector de energía provisional)">
             <input type="checkbox" id="handsfree"> Manos libres <span class="meter"><i id="meter"></i></span>
           </label>
@@ -216,6 +279,7 @@ const COLOR = e => (EMO[e] || EMO.neutral).color;
 let INFO = null;
 const state = { busy: false, abort: null, image: null };
 const stage = new AvatarStage($('avatar'));
+stage.hide();                // aparece al pulsar «Iniciar» (o al entrar sin saludo)
 window.monika = { stage };   // para depurar desde la consola del navegador
 
 // ── Estado visible (escuchando / pensando / hablando) ──────────────────
@@ -320,15 +384,15 @@ function addUser(text, imageUrl, audioBlob, audioSec) {
   $('log').append(m); scrollDown();
 }
 
-async function send({ audio = null, audioBlob = null, audioSec = 0 } = {}) {
+async function send({ audio = null, audioBlob = null, audioSec = 0, say = null } = {}) {
   if (state.busy) return;
-  const text = $('text').value.trim(), image = state.image;
-  if (!text && !image && !audio) return;
+  const text = say ? '' : $('text').value.trim(), image = say ? null : state.image;
+  if (!say && !text && !image && !audio) return;
   const voiceOn = $('voice').checked && INFO.tts;
   if (voiceOn) audioCtx();                 // se crea dentro del gesto del usuario
   stopSpeech();
-  addUser(text, image?.url, audioBlob, audioSec);
-  $('text').value = ''; autosize(); clearImage();
+  if (say) $('empty')?.remove();
+  else { addUser(text, image?.url, audioBlob, audioSec); $('text').value = ''; autosize(); clearImage(); stage.nod(); }
 
   const bot = el('div', 'msg bot'), bubble = el('div', 'bubble'), thinking = el('span', 'thinking', 'pensando');
   bubble.append(thinking);
@@ -343,9 +407,12 @@ async function send({ audio = null, audioBlob = null, audioSec = 0 } = {}) {
   const t0 = performance.now(); let firstSound = null;
 
   try {
-    const res = await fetch('/api/chat', {
+    const res = await fetch(say ? '/api/say' : '/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
-      body: JSON.stringify({ text, lang: $('lang').value, image: image?.dataUri || null, audio, speak: !!voiceOn }),
+      body: JSON.stringify(say ? { text: say.text, lang: say.lang, speak: !!voiceOn, voice: $('voiceSel').value }
+                               : { text, lang: $('lang').value, image: image?.dataUri || null, audio, speak: !!voiceOn,
+                                   voice: $('voiceSel').value,
+                                   internet: $('internet').checked }),
     });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
     const reader = res.body.getReader(), dec = new TextDecoder();
@@ -359,7 +426,14 @@ async function send({ audio = null, audioBlob = null, audioSec = 0 } = {}) {
         const line = buf.slice(0, nl); buf = buf.slice(nl + 1);
         if (!line) continue;
         const ev = JSON.parse(line);
-        if (ev.type === 'input') {
+        if (ev.type === 'tool') {
+          const label = ev.tool === 'ninguna' ? `🌐 router: no hace falta internet (${Math.round(ev.route_ms)} ms)`
+            : `🌐 ${ev.tool}${ev.query ? ` «${ev.query}»` : ''} → ${(ev.hosts || []).join(', ') || '—'} · router ${Math.round(ev.route_ms)} ms · consulta ${Math.round(ev.ms)} ms${ev.ok ? '' : ' · FALLÓ'}`;
+          pipe.append(el('div', 'toolcall', label));
+          if (ev.tool !== 'ninguna') { const c = el('span', 'chip'); c.style.setProperty('--c', '#ffb347'); c.append(`🌐 ${ev.tool}`); $('timeline').append(c); }
+        } else if (ev.type === 'input' && ev.scripted) {
+          pipe.append(el('div', 'note', 'Texto fijo del guion: no pasa por el LLM; sí por el parser de emociones y la voz.'));
+        } else if (ev.type === 'input') {
           const what = [ev.image && '[imagen]', ev.audio && '[audio]', ev.llm_text].filter(Boolean).join('\n') || '(sin texto)';
           const det = ev.detect_ms != null ? ` · idioma detectado en el audio en ${Math.round(ev.detect_ms)} ms` : '';
           pipe.append(el('div', null, `Mensaje que recibe el LLM${det}:`), el('pre', null, what));
@@ -383,11 +457,12 @@ async function send({ audio = null, audioBlob = null, audioSec = 0 } = {}) {
           enqueueSpeech(ev, segEls[ev.seq]);
         } else if (ev.type === 'done') {
           const raw = el('pre'); raw.append(highlightTags(ev.raw));
-          pipe.append(el('div', null, 'Salida cruda del LLM (lo que no se ve ni se oye):'), raw);
+          pipe.append(el('div', null, ev.scripted ? 'Texto con tags del guion:' : 'Salida cruda del LLM (lo que no se ve ni se oye):'), raw);
           const f = v => v == null ? '—' : `${Math.round(v)} ms`;
           const voice = ev.speech_clips ? ` · 1er audio ${f(ev.first_audio_ms)} · TTS ${f(ev.synth_ms)} (${ev.speech_clips} clips)` : '';
           pipe.append(el('div', 'times', `TTFT ${f(ev.ttft_ms)} · 1ª emoción ${f(ev.first_event_ms)} · texto completo ${f(ev.total_ms)}${voice}`));
           setStatus(`TTFT ${f(ev.ttft_ms)}${ev.speech_clips ? ` · voz ${f(ev.first_audio_ms)}` : ''}`);
+          if (ev.annoyance != null) showMood(ev.annoyance);
         } else if (ev.type === 'error') {
           throw new Error(ev.error);
         }
@@ -442,6 +517,16 @@ async function ensureMic() {
   };
   mic.src.connect(mic.analyser); mic.src.connect(mic.proc);
   mic.proc.connect(mic.ctx.destination);
+  // El avatar reacciona a la voz del usuario mientras graba (se inclina, asiente, brilla).
+  const d = new Float32Array(mic.analyser.fftSize);
+  const level = () => {
+    if (mic.recording) {
+      mic.analyser.getFloatTimeDomainData(d);
+      stage.setUserLevel(Math.min(1, Math.sqrt(d.reduce((s, x) => s + x * x, 0) / d.length) * 9));
+    } else stage.setUserLevel(0);
+    requestAnimationFrame(level);
+  };
+  level();
 }
 function startRec(withPreroll = false) {
   if (mic.recording || state.busy) return;
@@ -510,6 +595,7 @@ async function loadVRM(source, name) {
   try {
     await stage.loadVRM(source);
     $('vrmBtn').disabled = false; setMode('vrm');
+    if (started) stage.materialize(2.2);
     setStatus(`VRM: ${name}`);
   } catch (e) { setStatus(`VRM: ${e.message}`); }
 }
@@ -527,8 +613,8 @@ $('styleBtn').onclick = () => {
   stage.setVRMStyle(next);
   $('styleBtn').textContent = `Estilo: ${next === 'holo' ? 'holograma' : 'natural'}`;
 };
-$('holoBtn').onclick = () => setMode('holo');
-$('vrmBtn').onclick = () => setMode('vrm');
+$('holoBtn').onclick = () => { setMode('holo'); stage.materialize(1.6); };
+$('vrmBtn').onclick = () => { setMode('vrm'); stage.materialize(1.8); };
 $('vrmLoad').onclick = () => $('vrmInput').click();
 $('vrmInput').onchange = async e => { const f = e.target.files[0]; if (f) loadVRM(await f.arrayBuffer(), f.name); e.target.value = ''; };
 const stageEl = $('stage');
@@ -555,6 +641,76 @@ const view = () => document.body.classList.contains('pyramid') ? 'pyramid' : doc
 $('presentBtn').onclick = () => setView(view() === 'present' ? 'normal' : 'present');
 $('pyramidBtn').onclick = () => setView('pyramid');
 
+// ── Inicio y guion de la demo (static/guion.json) ─────────────────────
+let started = false, vrmReady = Promise.resolve(), SCRIPT = [];
+const sayLang = () => $('lang').value === 'en' ? 'en' : 'es';
+async function intro(greet = true) {
+  if (state.busy) return;
+  audioCtx();                                   // dentro del clic: el navegador permite el audio
+  $('intro').classList.add('gone'); started = true;
+  await vrmReady;
+  stopSpeech();
+  const shown = stage.materialize(2.6);
+  const item = SCRIPT.find(i => i.intro);
+  if (!greet || !item) return;
+  await shown;                                  // saluda cuando ya terminó de aparecer
+  stage.gesture('wave', { force: true });
+  send({ say: { text: item.say[sayLang()] || item.say.es, lang: sayLang() } });
+}
+function runScript(i) {
+  const item = SCRIPT[i];
+  if (!item || state.busy) return;
+  $('script').classList.remove('open');
+  if (item.intro) return intro(true);
+  if (item.say) return send({ say: { text: item.say[sayLang()] || item.say.es, lang: sayLang() } });
+  if (item.lang) $('lang').value = item.lang;
+  $('text').value = item.text; autosize();
+  send();
+}
+function renderScript() {
+  $('script').replaceChildren(...SCRIPT.map((item, i) => {
+    const b = el('button'); b.append(el('kbd', null, String(i + 1)), item.label);
+    const detail = item.text || (item.say && (item.say[sayLang()] || item.say.es).replace(/<[^>]+>\s*/g, ''));
+    if (detail) b.append(el('small', null, detail));
+    b.onclick = () => runScript(i);
+    return b;
+  }));
+}
+$('scriptBtn').onclick = e => { e.stopPropagation(); $('script').classList.toggle('open'); $('persona').classList.remove('open'); };
+document.addEventListener('click', e => { if (!$('script').contains(e.target)) $('script').classList.remove('open'); });
+$('startBtn').onclick = () => intro(true);
+$('skipBtn').onclick = () => intro(false);
+
+// ── Personalidad en vivo (config/personality.json, README §4.9) ───────
+const TRAITS = { alegria: 'Alegría', irritabilidad: 'Irritabilidad', melancolia: 'Melancolía', sarcasmo: 'Sarcasmo',
+                 rencor: 'Rencor', calidez: 'Calidez', verbosidad: 'Verbosidad' };
+let persona = {}, personaTimer = 0;
+function showMood(a) {
+  $('moodBar').style.width = $('hudMoodBar').style.width = `${Math.round(a * 100)}%`;
+  $('hudmood').classList.toggle('on', a >= 0.15);
+}
+function renderPersona() {
+  $('sliders').replaceChildren(...Object.entries(TRAITS).map(([k, name]) => {
+    const l = el('label'), r = el('input'), v = el('span', null, Math.round(persona[k] * 100));
+    r.type = 'range'; r.min = 0; r.max = 100; r.value = Math.round(persona[k] * 100); r.dataset.k = k;
+    r.oninput = () => { persona[k] = r.value / 100; v.textContent = r.value; markPreset(); pushPersona(); };
+    l.append(el('span', null, name), r, v); return l;
+  }));
+  markPreset();
+}
+function markPreset() {
+  for (const b of $('presets').children)
+    b.classList.toggle('on', Object.entries(INFO.presets[b.textContent]).every(([k, v]) => Math.abs(persona[k] - v) < 0.005));
+}
+async function postPersona(body) {
+  const r = await fetch('/api/personality', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const st = await r.json(); showMood(st.annoyance); return st;
+}
+function pushPersona() { clearTimeout(personaTimer); personaTimer = setTimeout(() => postPersona({ personality: persona }), 250); }
+$('personaBtn').onclick = e => { e.stopPropagation(); $('persona').classList.toggle('open'); $('script').classList.remove('open'); };
+document.addEventListener('click', e => { if (!$('persona').contains(e.target) && e.target !== $('personaBtn')) $('persona').classList.remove('open'); });
+$('forgiveBtn').onclick = () => postPersona({ forgive: true });
+
 // ── Eventos ───────────────────────────────────────────────────────────
 function autosize() { const t = $('text'); t.style.height = 'auto'; t.style.height = `${Math.min(140, t.scrollHeight)}px`; }
 $('text').addEventListener('input', autosize);
@@ -563,11 +719,25 @@ $('sendBtn').onclick = () => state.busy ? state.abort?.abort() : send();
 $('imgBtn').onclick = () => $('imgInput').click();
 $('imgInput').onchange = e => { const f = e.target.files[0]; if (f) attachImage(f); e.target.value = ''; };
 $('voice').onchange = e => { if (!e.target.checked) stopSpeech(); };
+$('voiceSel').onchange = async e => {
+  const sel = e.target, label = sel.options[sel.selectedIndex].text;
+  sel.disabled = true; setStatus(`cargando voz ${label}…`);
+  try {
+    const r = await fetch('/api/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ voice: sel.value }) });
+    const st = await r.json();
+    setStatus(r.ok ? `voz ${label} lista (frase corta en ${st.ms} ms)` : `voz: ${st.error}`);
+  } finally { sel.disabled = false; }
+};
+$('internet').onchange = e => {
+  const on = e.target.checked, b = $('localBadge');
+  b.classList.toggle('net', on);
+  b.innerHTML = on ? '🌐 <b>Internet activado</b> · solo salen consultas · nada se guarda' : '🔒 <b>Todo local</b> · 127.0.0.1 · nada se guarda';
+};
 $('resetBtn').onclick = async () => {
   if (state.busy) return;
   stopSpeech();
   await fetch('/api/reset', { method: 'POST' });
-  $('log').replaceChildren(); $('timeline').replaceChildren(); setStatus('conversación nueva');
+  $('log').replaceChildren(); $('timeline').replaceChildren(); setStatus('conversación nueva'); showMood(0);
   avatar.lastChange = -1e9;
   setAvatar({ emotion: INFO.default, intensity: 1, avatar: INFO.emotions[INFO.default].avatar });
 };
@@ -587,6 +757,7 @@ document.addEventListener('keydown', e => {
   else if (!typing() && !e.repeat && (e.key === 'p' || e.key === 'P')) setView(view() === 'present' ? 'normal' : 'present');
   else if (!typing() && !e.repeat && (e.key === 'h' || e.key === 'H')) setView(view() === 'pyramid' ? 'normal' : 'pyramid');
   else if (!typing() && !e.repeat && (e.key === 'f' || e.key === 'F')) cycleFraming();
+  else if (!typing() && !e.repeat && /^Digit[1-9]$/.test(e.code) && started) runScript(+e.code.slice(5) - 1);
 });
 document.addEventListener('keyup', e => { if (e.code === 'Space' && !typing()) micUp(); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && view() === 'pyramid') setView('normal'); });
@@ -610,7 +781,20 @@ $('handsfree').onchange = async e => {
   const d = INFO.emotions[INFO.default];
   setAvatar({ emotion: INFO.default, intensity: 1, avatar: d.avatar });
   avatar.lastChange = -1e9;
-  if (INFO.vrm) loadVRM('/avatar.vrm', 'servidor (--vrm)').then(() => setMode('holo'));
+  $('voiceSel').replaceChildren(...Object.entries(INFO.voices || {}).map(([id, label]) => { const o = el('option', null, label); o.value = id; return o; }));
+  if (INFO.default_voice) $('voiceSel').value = INFO.default_voice;
+  $('voiceSel').hidden = !INFO.tts;
+  persona = { ...INFO.personality };
+  $('presets').replaceChildren(...Object.keys(INFO.presets).map(name => {
+    const b = el('button', null, name);
+    b.onclick = () => { persona = { ...INFO.presets[name] }; renderPersona(); postPersona({ personality: persona }); };
+    return b;
+  }));
+  renderPersona(); showMood(INFO.annoyance || 0);
+  SCRIPT = (await (await fetch('/static/guion.json')).json()).items || [];
+  renderScript();
+  if (INFO.vrm) vrmReady = loadVRM('/avatar.vrm', 'servidor (--vrm)');   // el personaje es el avatar inicial
+  $('startBtn').disabled = false; $('startBtn').textContent = 'Iniciar';
 })();
 </script>
 </body>

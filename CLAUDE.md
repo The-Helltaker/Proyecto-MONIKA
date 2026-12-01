@@ -126,7 +126,20 @@ streams `speech` events; the page (`demo_live/static/avatar.js`, Three.js r187 +
 `demo_live/vendor/`, CSP self-only) draws a procedural hologram (bloom, emotion colour/face, mouth = audio RMS),
 switches emotion when its clip starts (min_hold_ms), has presentation (P) and Pepper's-ghost pyramid (H) modes, and
 loads a `.vrm` (file picker/drag-drop or `--vrm <file>`; VRM styles holo/natural via injected MeshBasicMaterial shader, emotion poses, framing close/medium/full with F; normalized hips bone has a rest offset, add to it). The demo character is `Avatars/Monika_demo.vrm` (original, made by the user in VRoid Studio, VRM 1.0, licence
-`onlyAuthor`/`personalNonProfit`, versioned on purpose); full-body/pyramid framing fits the measured model top, not the head bone. First audio ≈ 0.6 s after send. Cold start from the HDD ≈ 100 s.
+`onlyAuthor`/`personalNonProfit`, versioned on purpose); full-body/pyramid framing fits the measured model top, not the head bone.
+Demo staging (README §4.8): intro overlay → `stage.materialize()` (bottom-up reveal via `uReveal` in the holo shader; returns
+a promise) → wave + greeting from `demo_live/static/guion.json` through `/api/say` (fixed tagged text, parser + TTS, no LLM,
+not in history). Gestures live in `GESTURES` in avatar.js (normalized-bone Euler targets, right arm: z+ down, x− forward,
+lower-arm y+ bends elbow forward; left = mirror); emotion change triggers one, `think` is held while thinking. Mic RMS →
+`stage.setUserLevel` while recording. Headless SwiftShader runs ~5 fps and dt is capped at 0.05 s, so timed animations
+look ~4× slower in Playwright tests.
+**Voices, personality, tools (2026-11-30, README §4.8–4.10):** `voice_options` in config/tts.json (default Piper
+es_AR-daniela, chosen by ear); Kokoro/Chatterbox run in `src/monika/tts/worker.py` under the uv Python 3.12 with
+PYTHONPATH=/mnt/hdd/venvs/tts-lib (pip --target: exFAT has no symlinks, so venv/uv cache fail there; setuptools<81 for
+Perth's pkg_resources). Personality: `Personality`/`Mood` in src/monika/llm/personality.py, presets in
+config/personality.json, mood reminder goes in the user message (keeps system-prompt cache). Tools: src/monika/tools/
+(allowlisted keyless HTTPS GETs, query ≤80 chars, sanitized, never stored in history) + `LocalLLM.route_tool` (GBNF
+`ninguna | tool|q`); only with the demo's Internet toggle. Persona/character changed the production prompt: re-run C2 evals. First audio ≈ 0.6 s after send. Cold start from the HDD ≈ 100 s.
 Headless check used Playwright + SwiftShader from the scratchpad (not part of the repo).
 
 ## Módulo A implementation

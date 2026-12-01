@@ -17,7 +17,8 @@ from typing import Callable, Dict, Iterator, List, Mapping, Optional, Union
 from ..emotion.grammar import build_tag_grammar
 from ..emotion.repertoire import Repertoire
 from .media import warmup_parts
-from .prompt import LANGUAGE_ID_PROMPT, parse_language_code
+from .prompt import (LANGUAGE_ID_PROMPT, TOOL_ROUTER_GRAMMAR, TOOL_ROUTER_PROMPT, parse_language_code,
+                     parse_tool_choice)
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[3] / 'config' / 'llm.json'
 Messages = List[Dict[str, object]]   # content: str, o lista de partes (media.user_content)
@@ -248,6 +249,13 @@ class LocalLLM:
         messages = [{'role': 'system', 'content': LANGUAGE_ID_PROMPT},
                     {'role': 'user', 'content': list(audio_parts)}]
         return parse_language_code(''.join(self._backend.chat_stream(messages, None, 0.0, 4)))
+
+    def route_tool(self, user_content, history: Messages = ()) -> tuple:
+        """(herramienta, consulta) para el turno (README §4.10). user_content: texto o partes con audio."""
+        messages = [{'role': 'system', 'content': TOOL_ROUTER_PROMPT}, *list(history)[-2:],
+                    {'role': 'user', 'content': user_content}]
+        out = ''.join(self._backend.chat_stream(messages, TOOL_ROUTER_GRAMMAR, 0.0, 32))
+        return parse_tool_choice(out)
 
     def stream(self, messages: Messages) -> Iterator[str]:
         """Fragmentos de texto de la respuesta, sin bloques <think>. Los mensajes pueden llevar

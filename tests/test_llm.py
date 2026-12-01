@@ -393,3 +393,48 @@ class TestTagEval(ModelFileCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestPersonality(unittest.TestCase):
+    def test_bands_and_clamp(self):
+        from monika.llm import Personality
+        p = Personality.from_mapping({'irritabilidad': 1.5, 'sarcasmo': 0.0, 'desconocido': 3})
+        self.assertEqual(p.irritabilidad, 1.0)
+        d = p.describe()
+        self.assertIn('mecha corta', d)
+        self.assertIn('sin ironía', d)
+        self.assertIn('Tus límites', d)
+
+    def test_system_prompt_includes_character_only_when_given(self):
+        from monika.emotion import Repertoire
+        from monika.llm import Personality, build_system_prompt
+        rep = Repertoire.load()
+        self.assertNotIn('Tus límites', build_system_prompt('Eres MONIKA.', rep))
+        self.assertIn('Tus límites', build_system_prompt('Eres MONIKA.', rep, Personality()))
+
+    def test_mood_grudge_decays_with_forgiveness(self):
+        from monika.llm import Mood, Personality
+        rencorosa, perdona = Personality(rencor=1.0), Personality(rencor=0.0)
+        a, b = Mood(), Mood()
+        a.update([('anger', 1.0)], rencorosa); b.update([('anger', 1.0)], perdona)
+        self.assertGreater(a.annoyance, 0.4)
+        for _ in range(2):
+            a.update([('joy', 1.0)], rencorosa); b.update([('joy', 1.0)], perdona)
+        self.assertGreater(a.annoyance, 0.15)          # sigue resentida
+        self.assertLess(b.annoyance, 0.15)             # ya perdonó
+        self.assertIsNotNone(a.context())
+        self.assertIsNone(b.context())
+
+    def test_mood_in_user_message(self):
+        from monika.llm import Mood, format_user_message
+        m = Mood(annoyance=0.9)
+        msg = format_user_message('perdón', lang='es', mood=m)
+        self.assertTrue(msg.startswith('[idioma: español]'))
+        self.assertIn('no lo perdonas', msg)
+        self.assertEqual(format_user_message('hola', mood=Mood()), 'hola')
+
+    def test_config_presets_fill_from_default(self):
+        from monika.llm import PersonalityConfig
+        cfg = PersonalityConfig.load()
+        self.assertIn('Gruñona', cfg.presets)
+        self.assertEqual(set(cfg.presets['Dulce']), set(cfg.default.to_dict()))

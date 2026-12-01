@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'src'))
 
 from monika.emotion import EmotionEvent, EmotionTagParser, Repertoire, Segment  # noqa: E402
-from monika.llm import (LLMConfig, LocalLLM, build_system_prompt, format_user_message,  # noqa: E402
+from monika.llm import (LLMConfig, LocalLLM, PersonalityConfig, build_system_prompt, format_user_message,  # noqa: E402
                         audio_part, user_content)
 
 SCRIPT = [
@@ -103,7 +103,7 @@ def load(model_path: str, mmproj: str = ''):
     if llm.multimodal:
         print(f'  {C.GREEN}✓{C.RESET} Entrada multimodal nativa: imagen'
               f'{" y audio" if llm.supports_audio else ""} ({Path(llm_cfg.mmproj_path).name})')
-    return rep, llm, build_system_prompt(llm_cfg.persona, rep)
+    return rep, llm, build_system_prompt(llm_cfg.persona, rep, PersonalityConfig.load().default)
 
 
 def turn(text: str, lang, rep, llm, system: str, history: list, images=(), audio=()):

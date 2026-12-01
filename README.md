@@ -772,7 +772,49 @@ Corpus públicos con voz real, convertidos a WAV 16 kHz mono como un micrófono:
 
 **Avatar de la demo (demo\_live/, 2026-11-30).** Holograma procedural en Three.js (r187, servido en local, sin CDN): un núcleo de luz con rostro, partículas, anillos y bloom. El color, el movimiento y la expresión cambian con cada EmotionEvent, y la boca sigue la amplitud del audio del TTS. Eso es el lip sync provisional; el Módulo B (4.2) sigue pendiente. El cambio de emoción se aplica cuando empieza a sonar su segmento, no cuando llega el texto, y respeta `min_hold_ms`. Tiene un modo pirámide (4 vistas para una pirámide holográfica de Pepper's ghost). Si se le da un modelo .vrm (VRoid Studio), lo muestra con expresiones por emoción, parpadeo y boca sincronizada (three-vrm 3.6). El archivo se lee en el navegador y no se sube a ningún lado.
 
-◆  **Personaje VRM (2026-11-30):** tiene dos estilos. "Holograma" es semitransparente, teñido con el color de la emoción y conserva en parte los colores del modelo; lleva brillo de borde, líneas de escaneo, una banda que recorre el cuerpo, cortes de señal ocasionales y está sobre el proyector y las partículas. "Natural" muestra los colores originales del modelo. El personaje tiene postura por emoción (inclinar la cabeza, bajar los hombros, inclinarse hacia adelante), respiración, mirada a la cámara y reacciones al escuchar (asentir) y al pensar. Hay tres encuadres (cercano, medio, cuerpo entero); la pirámide usa cuerpo entero. El personaje de MONIKA será original, hecho en VRoid Studio.
+◆  **Personaje VRM (2026-11-30):** tiene dos estilos. "Holograma" es semitransparente, teñido con el color de la emoción y conserva en parte los colores del modelo; lleva brillo de borde, líneas de escaneo, una banda que recorre el cuerpo, cortes de señal ocasionales y está sobre el proyector y las partículas. "Natural" muestra los colores originales del modelo. El personaje tiene postura por emoción (inclinar la cabeza, bajar los hombros, inclinarse hacia adelante), respiración, mirada a la cámara y reacciones al escuchar (asentir) y al pensar. Hay tres encuadres (cercano, medio, cuerpo entero); la pirámide usa cuerpo entero y se ajusta a la altura real del modelo (coronilla incluida). El personaje de MONIKA es original, hecho en VRoid Studio: `Avatars/Monika_demo.vrm`.
+
+◆  **Puesta en escena de la demo (2026-11-30):** pantalla de inicio con «Iniciar» (el clic también habilita el audio del navegador). MONIKA aparece de abajo arriba desde el proyector, con una línea de luz y una ráfaga de partículas (`materialize()`; en estilo natural, al terminar se solidifica), y después saluda con la mano y con voz. **Gestos** sobre los huesos normalizados del VRM, mezclados con la postura de reposo: saludo, manos al pecho (*love*), brazos abiertos (*joy*/*admiration*/*optimism*), encogerse (*curiosity*/*disgust*), abrazarse (*sadness*/*fear*), brazos cruzados (*anger*), mano al mentón mientras piensa, y de vez en cuando un movimiento de mano al hablar. Cada gesto se lanza al empezar el clip de su emoción, como mucho uno cada 2.5 s. **Escucha:** mientras graba el micrófono, el nivel de la voz del usuario hace que se incline, ladee la cabeza, asienta, abra los ojos y brille más (también el holograma procedural); al enviar asiente («entendido»). **Guion** (`demo_live/static/guion.json`, botón Guion o teclas 1–9): el saludo es texto fijo con tags que va por `/api/say`, sin pasar por el LLM pero sí por el mismo parser y la misma voz, y la pestaña Pipeline lo indica; el resto son mensajes normales al LLM que muestran emociones distintas y el inglés.
+
+◆  **Voces elegibles (2026-11-30):** `voice_options` en config/tts.json y selector «Voz» en demo\_live. Prueba de escucha con la misma frase (tiempo para ~7 s de audio en el equipo de desarrollo): Piper es\_MX-claude 0.2 s, **Piper es\_AR-daniela 0.7 s (elegida por oído, voz por defecto desde 2026-11-30)**, Kokoro «Dora» 1.5–2 s (CPU), Chatterbox Multilingual 3.8–4.2 s (GPU; ~2.5 s por frase corta en caliente y ~20 s la primera carga). Kokoro y Chatterbox necesitan Python 3.12/PyTorch y corren en un proceso aparte (`src/monika/tts/worker.py`), conectado por tubería: sin puertos, sin escribir en disco y con `HF_HUB_OFFLINE`. Todos los archivos de voz están fijados por SHA-256; los de Chatterbox se tomaron de la primera descarga (revisión `5bb1f6ee`), sin contrastar con el servidor. Chatterbox expresa la emoción con su parámetro `exaggeration` (por emoción, escalado por la intensidad del tag) y conserva su marca de agua inaudible (Perth).
+
+## **\> 4.9 Personalidad configurable y estado de ánimo**
+
+**DECISIÓN (2026-11-30): la personalidad es un conjunto de rasgos que se cambian en vivo.** Siempre fue parte de la identidad de MONIKA (el antiguo `logit_bias` de Módulo A, 4.1). Ahora vive en el prompt del LLM.
+
+◆  **Rasgos (0–1):** alegría, irritabilidad, melancolía, sarcasmo, rencor, calidez y verbosidad (`src/monika/llm/personality.py`, `config/personality.json` con 6 presets: Equilibrada, Dulce, Sarcástica, Gruñona, Melancólica, Tsundere). Cada rasgo en banda baja o alta añade una instrucción concreta al prompt de sistema (`build_system_prompt(persona, rep, personality)`); la banda media no añade nada. La persona de config/llm.json dejó de fijar «cálida y breve», porque eso ahora lo deciden los rasgos.
+
+◆  **Carácter:** MONIKA tiene opiniones y humor y no responde como una asistente servil. Si la insultan, se molesta y contesta en el mismo tono: puede ser cortante, grosera o decir palabrotas. Sus límites: no insulta a nadie por su origen, género, religión u orientación, no amenaza y no da instrucciones peligrosas.
+
+◆  **Estado de ánimo («molestia», 0–1):** sube cuando MONIKA responde con `anger` o `disgust` (más con irritabilidad alta) y por turno pierde una fracción `0.85 − 0.7·rencor`. Mientras pasa de 0.15, cada mensaje del usuario lleva un recordatorio (`[tu estado: …]`). Así se mantiene el resentimiento aunque el usuario se disculpe, y el prompt de sistema no cambia en cada turno (caché del prefijo). Medido (misma conversación: saludo, insulto y dos disculpas): con «Gruñona» la molestia queda en 0.70 → 0.53 → 0.83 y no perdona; con «Dulce», 0.44 → 0.10 → 0.02 y perdona a la primera. TTFT 80–470 ms.
+
+◆  **Interfaz (demo\_live):** botón «Personalidad» con presets, sliders, la barra de molestia (también en el HUD como «MOLESTA») y «Hacer las paces». `POST /api/personality` rehace el prompt de sistema sin borrar el historial y se aplica desde el siguiente mensaje.
+
+◆  **Pendiente:** la persona y el carácter cambian el prompt de producción, así que hay que repetir la evaluación de tags (condición C2) y la de sesgo del Artifact 4 con el carácter nuevo.
+
+## **\> 4.10 Herramientas de consulta (primera versión)**
+
+**DECISIÓN (2026-11-30): primera versión de herramientas, de solo lectura, con un router en lugar de llamadas nativas.** Es lo mínimo de §5 que hace falta para la demo. Las llamadas nativas de Gemma funcionaron en el Artifact 6, pero meterlas en el streaming con tags es más riesgo que el que permite el plazo.
+
+◆  **Hora y fecha:** siempre, sin red (`[ahora: …]` en el mensaje del turno).
+
+◆  **Con «🌐 Internet» encendido (apagado por defecto):** antes de responder, una llamada corta del LLM con gramática fija (`LocalLLM.route_tool`, salida `ninguna` o `herramienta|consulta`) elige entre clima (Open-Meteo, aquí o en una ciudad), noticias (Google News RSS, últimas 24 h), buscar (Wikipedia) y ubicación (por IP con geojs: si mueven a MONIKA de lugar, lo detecta; se renueva cada 10 min). El resultado entra solo en el mensaje de ese turno. Medido: el router acierta 8/8 (incluido «¿Y en Tokio?» por contexto y una pregunta en inglés) en 184–443 ms, y la consulta tarda 0.2–1.1 s.
+
+◆  **Seguridad (aplica el Artifact 6, R1–R3, en el ejecutor y no en el prompt):**
+  - lista blanca de servidores, solo HTTPS y solo GET, sin claves ni cuentas;
+  - los parámetros que vienen del modelo tienen como máximo 80 caracteres;
+  - solo sale la consulta, nunca la conversación;
+  - el texto recibido se limpia de HTML, de delimitadores del chat template y de marcas que imiten las nuestras, y se recorta a 1200 caracteres;
+  - los datos web **no entran al historial** (el ataque W05 llegó por una página guardada ahí);
+  - el Pipeline muestra cada consulta, el servidor al que fue y su tiempo, y la cabecera cambia a «Internet activado».
+
+  Esto contradice en parte «todo local»: con el interruptor encendido sale la consulta (y la IP al servicio de geolocalización). Por eso está apagado por defecto y es visible.
+
+| COMPONENTE | Herramientas de consulta |
+| :---- | :---- |
+| **Implementación** | src/monika/tools/ — `WebTools().run(herramienta, consulta, lang) → ToolResult`; `now_context()`, `tool_context(result)` |
+| **Router** | `LocalLLM.route_tool(contenido_del_usuario, historial) → (herramienta, consulta)` con `TOOL_ROUTER_GRAMMAR` |
+| **Tests** | tests/test_tools.py (red simulada: lista blanca, límites, limpieza, fallos) |
 
 # **// 5\. TOOL CALLING Y HERRAMIENTAS EXTERNAS**
 

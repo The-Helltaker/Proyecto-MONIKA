@@ -13,6 +13,7 @@ historial vive en memoria y se borra con «Nueva conversación» o al cerrar.
 Uso (desde la raíz del repo):
     ~/.venvs/MONIKA/bin/python demo_live/server.py --model-path <x.gguf> [--mmproj <mmproj.gguf>] [--port 8765]
 y abrir http://127.0.0.1:8765 en el navegador. Opciones: --vrm <modelo.vrm> (avatar VRoid), --no-tts.
+El guion de la demo (saludo y frases preparadas, teclas 1–9) está en demo_live/static/guion.json.
 La página tiene una Content-Security-Policy que solo permite cargar recursos de este mismo servidor.
 """
 import argparse
@@ -20,6 +21,7 @@ import base64
 import binascii
 import json
 import queue
+import re
 import sys
 import threading
 import time
@@ -34,15 +36,19 @@ sys.path.insert(0, str(ROOT))
 
 from demo_monika import guess_lang, quiet_stderr  # noqa: E402
 from monika.emotion import EmotionEvent, EmotionTagParser, Repertoire, Segment  # noqa: E402
-from monika.llm import LLMConfig, LocalLLM, build_system_prompt, format_user_message  # noqa: E402
+from monika.llm import (LLMConfig, LocalLLM, Mood, Personality, PersonalityConfig, build_system_prompt,  # noqa: E402
+                        format_user_message)
 from monika.llm.media import MAX_AUDIO_S, wav_duration_s  # noqa: E402
+from monika.tools import WebTools, now_context, tool_context  # noqa: E402
 from monika.tts import LocalTTS, TTSConfig  # noqa: E402
 
 MAX_BODY = 25 * 1024 * 1024              # imagen reducida en el navegador + ≤30 s de WAV 16 kHz
 IMAGE_MIMES = ('image/png', 'image/jpeg', 'image/webp')
 HISTORY_TURNS = 4                        # mismos mensajes previos que demo_monika.py
 STATIC_TYPES = {'.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-                '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8'}
+                '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
+                '.json': 'application/json; charset=utf-8'}
+MAX_SAY_CHARS = 1500                     # texto fijo del guion (/api/say)
 # Solo recursos de este servidor: aunque la página tuviera un error, no puede cargar nada de internet
 # ni mandar datos fuera (connect-src 'self').
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
@@ -53,8 +59,8 @@ CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 
 class Speaker:
     """Sintetiza los segmentos en un hilo aparte (el LLM sigue generando) y los manda en orden."""
 
-    def __init__(self, tts: LocalTTS, rep: Repertoire, lang, emit, clock):
-        self.tts, self.rep, self.lang, self.emit, self.clock = tts, rep, lang, emit, clock
+    def __init__(self, tts: LocalTTS, rep: Repertoire, lang, emit, clock, voice=None):
+        self.tts, self.rep, self.lang, self.emit, self.clock, self.voice = tts, rep, lang, emit, clock, voice
         self.q: queue.Queue = queue.Queue()
         self.n, self.first_ms, self.synth_ms, self.error = 0, None, 0.0, None
         self.thread = threading.Thread(target=self._run, daemon=True)
@@ -70,7 +76,8 @@ class Speaker:
             try:
                 spec = self.rep.get(seg.emotion)
                 t0 = time.perf_counter()
-                wav = self.tts.synthesize(seg.text, self.lang or guess_lang(seg.text), spec.tts)
+                wav = self.tts.synthesize(seg.text, self.lang or guess_lang(seg.text), spec.tts, voice=self.voice,
+                                          emotion=seg.emotion, intensity=seg.intensity)
                 dt = (time.perf_counter() - t0) * 1000
                 self.synth_ms += dt
                 self.first_ms = self.first_ms or self.clock()
@@ -109,10 +116,21 @@ def media_part(data_uri: str, kind: str) -> dict:
 
 
 class Session:
-    def __init__(self, llm: LocalLLM, rep: Repertoire, system: str, tts: LocalTTS = None):
-        self.llm, self.rep, self.system, self.tts = llm, rep, system, tts
+    def __init__(self, llm: LocalLLM, rep: Repertoire, persona: str, personality: Personality, tts: LocalTTS = None):
+        self.llm, self.rep, self.persona, self.tts = llm, rep, persona, tts
         self.history: list = []
+        self.mood = Mood()
+        self.web = WebTools()
+        self.set_personality(personality)
         self.lock = threading.Lock()     # una generación a la vez: el modelo es uno solo
+
+    def set_personality(self, p: Personality):
+        """Cambia el carácter en caliente (README §4.9): rehace el prompt de sistema; el historial se queda."""
+        self.personality = p
+        self.system = build_system_prompt(self.persona, self.rep, p)
+
+    def state(self) -> dict:
+        return {'personality': self.personality.to_dict(), 'annoyance': round(self.mood.annoyance, 3)}
 
     def turn(self, req: dict, emit):
         text = (req.get('text') or '').strip()
@@ -141,33 +159,28 @@ class Session:
             t_det = time.perf_counter()
             lang = self.llm.detect_language([audio_part])
             detect_ms = round((time.perf_counter() - t_det) * 1000, 1)
-        msg = format_user_message(text, lang=lang, remind=detect)
+        # Herramientas (README §4.10): la hora siempre; con Internet, un router corto elige si consultar algo.
+        context = [now_context()]
+        if req.get('internet'):
+            t_r = time.perf_counter()
+            tool, query = self.llm.route_tool((parts + ([{'type': 'text', 'text': text}] if text else [])) if parts else text,
+                                              self.history)
+            route_ms = round((time.perf_counter() - t_r) * 1000, 1)
+            result = self.web.run(tool, query, lang or 'es')
+            emit({'type': 'tool', 'tool': tool, 'query': query, 'route_ms': route_ms,
+                  **({'ok': result.ok, 'hosts': result.hosts, 'ms': result.ms, 'text': result.text} if result else {})})
+            if result:
+                context.append(tool_context(result))
+        msg = format_user_message(text, lang=lang, remind=detect, mood=self.mood, context=context)
         content = (parts + ([{'type': 'text', 'text': msg}] if msg else [])) if parts else msg
-        emit({'type': 'input', 'llm_text': msg, 'lang': lang, 'image': bool(image), 'audio': bool(audio),
+        emit({'type': 'input', 'llm_text': msg, 'lang': lang, 'annoyance': round(self.mood.annoyance, 3), 'image': bool(image), 'audio': bool(audio),
               'detect_ms': detect_ms})
 
         messages = [{'role': 'system', 'content': self.system}, *self.history[-HISTORY_TURNS:],
                     {'role': 'user', 'content': content}]
-        parser = EmotionTagParser(self.rep)
-        t0 = time.perf_counter()
-        ms = lambda: round((time.perf_counter() - t0) * 1000, 1)  # noqa: E731
-        stats = {'ttft_ms': None, 'first_event_ms': None}
-
-        def on_emotion(ev: EmotionEvent):
-            stats['first_event_ms'] = stats['first_event_ms'] or ms()
-            spec = self.rep.get(ev.emotion)
-            emit({'type': 'emotion', 'emotion': ev.emotion, 'intensity': ev.confidence,
-                  'avatar': spec.avatar, 'tts': spec.tts, 't_ms': ms()})
-
-        def on_segment(seg: Segment):
-            emit({'type': 'segment', 'text': seg.text, 'emotion': seg.emotion,
-                  'intensity': seg.intensity, 't_ms': ms()})
-
-        speaker = Speaker(self.tts, self.rep, lang, emit, ms) if self.tts and req.get('speak', True) else None
-        parser.on_emotion(on_emotion)
-        parser.on_segment(on_segment)
-        if speaker:
-            parser.on_segment(speaker.put)
+        parser, speaker, ms, stats = self._wire(req, lang, emit)
+        felt = []                        # emociones que expresó MONIKA: alimentan su estado de ánimo
+        parser.on_emotion(lambda ev: felt.append((ev.emotion, ev.confidence)))
         raw = []
         stream = self.llm.stream(messages)
         try:
@@ -187,9 +200,57 @@ class Session:
         raw_text = ''.join(raw).strip()
         # Los medios quedan en el historial como nota de texto (igual que demo_monika.py).
         notes = [n for n, on in (('[el usuario mandó una imagen]', image), ('[el usuario mandó un audio]', audio)) if on]
-        self.history += [{'role': 'user', 'content': '\n'.join(notes + ([msg] if msg else []))},
+        # Al historial va solo lo que dijo el usuario: ni la hora ni datos de internet (Artifact 6, W05).
+        said = format_user_message(text, lang=lang)
+        self.history += [{'role': 'user', 'content': '\n'.join(notes + ([said] if said else []))},
                          {'role': 'assistant', 'content': raw_text}]
-        emit({'type': 'done', 'raw': raw_text, 'total_ms': ms(), **stats})
+        self.mood.update(felt, self.personality)
+        emit({'type': 'done', 'raw': raw_text, 'total_ms': ms(), 'annoyance': round(self.mood.annoyance, 3), **stats})
+
+    def _wire(self, req: dict, lang, emit):
+        """Parser de tags → eventos de emoción y segmentos → voz (hilo Speaker), con su reloj."""
+        parser = EmotionTagParser(self.rep)
+        t0 = time.perf_counter()
+        ms = lambda: round((time.perf_counter() - t0) * 1000, 1)  # noqa: E731
+        stats = {'ttft_ms': None, 'first_event_ms': None}
+
+        def on_emotion(ev: EmotionEvent):
+            stats['first_event_ms'] = stats['first_event_ms'] or ms()
+            spec = self.rep.get(ev.emotion)
+            emit({'type': 'emotion', 'emotion': ev.emotion, 'intensity': ev.confidence,
+                  'avatar': spec.avatar, 'tts': spec.tts, 't_ms': ms()})
+
+        def on_segment(seg: Segment):
+            emit({'type': 'segment', 'text': seg.text, 'emotion': seg.emotion,
+                  'intensity': seg.intensity, 't_ms': ms()})
+
+        speaker = (Speaker(self.tts, self.rep, lang, emit, ms, voice=req.get('voice'))
+                   if self.tts and req.get('speak', True) else None)
+        parser.on_emotion(on_emotion)
+        parser.on_segment(on_segment)
+        if speaker:
+            parser.on_segment(speaker.put)
+        return parser, speaker, ms, stats
+
+    def say(self, req: dict, emit):
+        """Texto fijo del guion de la demo (p. ej. el saludo): no pasa por el LLM ni entra al historial,
+        pero sí por el mismo parser de tags, eventos de emoción y voz que una respuesta real."""
+        text = (req.get('text') or '').strip()
+        if not text or len(text) > MAX_SAY_CHARS:
+            raise ValueError('texto del guion vacío o demasiado largo')
+        lang = req.get('lang') if req.get('lang') in ('es', 'en') else None
+        emit({'type': 'input', 'scripted': True, 'llm_text': None, 'lang': lang, 'image': False, 'audio': False})
+        parser, speaker, ms, stats = self._wire(req, lang, emit)
+        try:
+            for piece in re.split(r'(\s+)', text):    # como llega del LLM: por trozos
+                parser.feed(piece)
+            parser.finish()
+        finally:
+            if speaker:
+                stats.update(speaker.close())
+        if speaker and speaker.error:
+            raise speaker.error
+        emit({'type': 'done', 'raw': text, 'total_ms': ms(), 'scripted': True, **stats})
 
 
 def static_file(rel: str):
@@ -244,7 +305,7 @@ def make_handler(session: Session, info: dict, port: int, vrm_path: Path = None)
             if self.path in ('/', '/index.html'):
                 self._send(200, (HERE / 'index.html').read_bytes(), 'text/html; charset=utf-8')
             elif self.path == '/api/info':
-                self._json(200, info)
+                self._json(200, {**info, **session.state()})
             elif self.path == '/avatar.vrm' and vrm_path:
                 self._send(200, vrm_path.read_bytes(), 'model/gltf-binary')
             elif (path := static_file(self.path.lstrip('/'))) is not None:
@@ -258,9 +319,38 @@ def make_handler(session: Session, info: dict, port: int, vrm_path: Path = None)
             if self.path == '/api/reset':
                 with session.lock:
                     session.history.clear()
-                self._json(200, {'ok': True})
+                    session.mood.reset()
+                self._json(200, {'ok': True, **session.state()})
                 return
-            if self.path != '/api/chat':
+            if self.path == '/api/voice':
+                # Precarga la voz elegida (Chatterbox tarda unos segundos la primera vez) y mide una frase corta.
+                length = int(self.headers.get('Content-Length') or 0)
+                req = json.loads(self.rfile.read(length)) if 0 < length <= 1024 else {}
+                if not session.tts or req.get('voice') not in session.tts.voice_ids:
+                    self._json(400, {'error': 'voz desconocida'})
+                    return
+                t0 = time.perf_counter()
+                try:
+                    session.tts.synthesize('Hola.', 'es', voice=req['voice'])
+                    self._json(200, {'ok': True, 'ms': round((time.perf_counter() - t0) * 1000)})
+                except (OSError, RuntimeError, ValueError) as e:
+                    self._json(500, {'error': str(e)})
+                return
+            if self.path == '/api/personality':
+                length = int(self.headers.get('Content-Length') or 0)
+                try:
+                    req = json.loads(self.rfile.read(length)) if 0 < length <= 4096 else {}
+                    with session.lock:   # no cambia a mitad de una respuesta
+                        if isinstance(req.get('personality'), dict):
+                            session.set_personality(Personality.from_mapping(req['personality'], session.personality))
+                        if req.get('forgive'):
+                            session.mood.reset()
+                    self._json(200, session.state())
+                except (ValueError, TypeError) as e:
+                    self._json(400, {'error': str(e)})
+                return
+            action = {'/api/chat': session.turn, '/api/say': session.say}.get(self.path)
+            if action is None:
                 self.send_error(404)
                 return
             length = int(self.headers.get('Content-Length') or 0)
@@ -290,7 +380,7 @@ def make_handler(session: Session, info: dict, port: int, vrm_path: Path = None)
                         self.wfile.write(line)
                         self.wfile.flush()
                 try:
-                    session.turn(req, emit)
+                    action(req, emit)
                 except (BrokenPipeError, ConnectionResetError):
                     pass                     # el usuario detuvo la respuesta
                 except (ValueError, OSError, EOFError) as e:
@@ -338,8 +428,12 @@ def main():
         'warmup_ms': {k: round(v) for k, v in llm.warmup_by_modality.items()},
         'tts': {lang: Path(v).stem for lang, v in tts.cfg.voices.items()} if tts else None,
         'vrm': bool(args.vrm),
+        'voices': ({k: v.get('label', k) for k, v in tts.cfg.voice_options.items()} if tts else {}),
+        'default_voice': tts.cfg.default_voice if tts else None,
     }
-    session = Session(llm, rep, build_system_prompt(cfg.persona, rep), tts)
+    pcfg = PersonalityConfig.load()
+    info['presets'] = pcfg.presets
+    session = Session(llm, rep, cfg.persona, pcfg.default, tts)
     server = ThreadingHTTPServer(('127.0.0.1', args.port),
                                  make_handler(session, info, args.port, args.vrm.resolve() if args.vrm else None))
     print(f'\nAbre http://127.0.0.1:{args.port} en el navegador (Ctrl+C para cerrar).', flush=True)
@@ -350,6 +444,8 @@ def main():
     finally:
         server.server_close()
         llm.close()
+        if tts:
+            tts.close()
 
 
 if __name__ == '__main__':

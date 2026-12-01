@@ -1,13 +1,42 @@
 {
-  "_comment": "TTS local con Piper (README §4.8). Una voz .onnx por idioma (con su .onnx.json al lado). Se verifica el SHA-256 de cada voz antes de cargarla, como el LLM. Las voces vienen de huggingface.co/rhasspy/piper-voices (MD5 verificado contra voices.json el 2026-11-30). Sobrescribible con MONIKA_TTS_CONFIG.",
+  "_comment": "TTS local (README §4.8). 'voices' = voz por defecto (Piper, una .onnx por idioma con su .onnx.json al lado). 'voice_options' = voces elegibles desde demo_live (selector «Voz»). Se verifica el SHA-256 de cada archivo antes de cargarlo, como el LLM. Piper: huggingface.co/rhasspy/piper-voices (MD5 verificado contra voices.json el 2026-11-30). Kokoro: github.com/thewh1teagle/kokoro-onnx release model-files-v1.0. Chatterbox: ResembleAI/chatterbox @ 5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18; sus hashes se tomaron de la primera descarga (2026-11-30), sin contrastar con el servidor. Sobrescribible con MONIKA_TTS_CONFIG.",
   "voices": {
-    "es": "/mnt/hdd/models/piper/es_MX-claude-high.onnx",
+    "es": "/mnt/hdd/models/piper/es_AR-daniela-high.onnx",
     "en": "/mnt/hdd/models/piper/en_US-hfc_female-medium.onnx"
   },
   "default_lang": "es",
+  "default_voice": "piper_daniela",
+  "voice_options": {
+    "piper_claude":      { "label": "Piper · claude (MX)",           "engine": "piper",
+                           "es": "/mnt/hdd/models/piper/es_MX-claude-high.onnx", "en": "/mnt/hdd/models/piper/en_US-hfc_female-medium.onnx" },
+    "piper_daniela":     { "label": "Piper · daniela (AR)",          "engine": "piper",
+                           "es": "/mnt/hdd/models/piper/es_AR-daniela-high.onnx", "en": "/mnt/hdd/models/piper/en_US-hfc_female-medium.onnx" },
+    "kokoro_dora":       { "label": "Kokoro · Dora (ES)",            "engine": "kokoro", "es": "ef_dora", "en": "af_heart" },
+    "chatterbox":        { "label": "Chatterbox (GPU)",              "engine": "chatterbox" },
+    "chatterbox_latina": { "label": "Chatterbox · referencia latina", "engine": "chatterbox",
+                           "ref": "/mnt/hdd/datasets/fleurs/es_419/dev/12716912110208003007.wav" }
+  },
+  "external": {
+    "_comment": "Kokoro y Chatterbox corren en otro proceso (Python 3.12 + PyTorch en el HDD), hablando por tubería: sin puertos y sin escribir en disco. HF_HUB_OFFLINE: no descarga nada en ejecución.",
+    "python": "/home/aragon/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/bin/python3.12",
+    "pythonpath": "/mnt/hdd/venvs/tts-lib",
+    "hf_home": "/mnt/hdd/models/hf",
+    "kokoro_model": "/mnt/hdd/models/kokoro/kokoro-v1.0.onnx",
+    "kokoro_voices": "/mnt/hdd/models/kokoro/voices-v1.0.bin",
+    "chatterbox_dir": "/mnt/hdd/models/hf/hub/models--ResembleAI--chatterbox/snapshots/5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18"
+  },
   "pinned_sha256": {
     "es_MX-claude-high.onnx": "3ef40a71ea63852cd8ab7e6fa7d2ecdcfa67a0b47c9c48e3f10e02ee02083ea0",
-    "en_US-hfc_female-medium.onnx": "5b3d6e36a33a1eb0e50b54900c229127e3059400885eb5e8f128ff04b31cd73c"
+    "en_US-hfc_female-medium.onnx": "5b3d6e36a33a1eb0e50b54900c229127e3059400885eb5e8f128ff04b31cd73c",
+    "es_AR-daniela-high.onnx": "7ceb1fc0dab349418c5b54a639ae9ee595212d7c9ea422220d8419163d5cc985",
+    "kokoro-v1.0.onnx": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5",
+    "voices-v1.0.bin": "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+    "conds.pt": "6552d70568833628ba019c6b03459e77fe71ca197d5c560cef9411bee9d87f4e",
+    "s3gen.pt": "9b9ff07e60b20c136e2b1b3d7563a24604e8d2c4c267888d1ee929dd0151d2a3",
+    "t3_mtl23ls_v2.safetensors": "b1237586127ce98e7800a68e49938eb5092846862aabcb6e17b2fda7889a6c75",
+    "ve.pt": "4b16d836bc598509860f6fa068165a8bb5e9ac84f05582dfcf278a5a372879f1",
+    "grapheme_mtl_merged_expanded_v1.json": "69632f47220a788a52ce2661d096453c5655e9bf25289d89a8d832c46ee07dbf",
+    "Cangjie5_TC.json": "7073fd9de919443ae88e0bd2449917a65fe54898a4413ed1edcc4b67f28bce8c"
   },
   "require_pinned": true,
   "min_speed": 0.7,

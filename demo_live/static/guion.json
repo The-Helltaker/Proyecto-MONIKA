@@ -1,0 +1,20 @@
+{
+  "_comment": "Guion de la demo en vivo. Teclas 1-9 (o el botón Guion) lanzan cada entrada. 'say' es texto fijo con tags de emoción: no pasa por el LLM, sí por el parser y la voz. 'text' es un mensaje normal al LLM. 'lang' fija el idioma del turno (opcional).",
+  "items": [
+    {
+      "label": "Presentación (aparece y saluda)",
+      "intro": true,
+      "say": {
+        "es": "<joy> ¡Hola! Soy MONIKA. <optimism> Soy una asistente holográfica y funciono por completo en este equipo, así que lo que me cuentes no sale de aquí. <curiosity> ¿De qué te gustaría hablar?",
+        "en": "<joy> Hi! I'm MONIKA. <optimism> I'm a holographic assistant and I run entirely on this computer, so whatever you tell me stays here. <curiosity> What would you like to talk about?"
+      }
+    },
+    { "label": "Buena noticia (alegría)", "text": "¡Hoy aprobé mi examen final después de estudiar toda la semana!" },
+    { "label": "Algo triste (empatía)", "text": "Mi perrito está enfermo y estoy muy preocupado por él." },
+    { "label": "Pregunta (curiosidad)", "text": "¿Por qué el cielo es azul? Explícamelo en pocas palabras." },
+    { "label": "Frustración (enojo)", "text": "Estoy harto, hoy nada me ha salido bien y el autobús me dejó plantado otra vez." },
+    { "label": "En inglés", "text": "Tell me one fun fact about holograms, please.", "lang": "en" },
+    { "label": "Cariño (amor)", "text": "Gracias por escucharme siempre, de verdad me ayudas mucho." },
+    { "label": "Despedida", "text": "Bueno MONIKA, ya me tengo que ir. ¡Hasta luego!" }
+  ]
+}

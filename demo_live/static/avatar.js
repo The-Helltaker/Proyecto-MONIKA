@@ -60,6 +60,36 @@ const POSE = {
   fear:       { hx: 0.10, hz: 0.03, sx: 0.05, arm: -0.10, bounce: 0.1 },
 };
 
+// Gestos de brazos sobre huesos normalizados (Euler XYZ, radianes). Brazo derecho: z+ lo baja desde la pose T,
+// x− lo lleva hacia delante; antebrazo derecho: y+ dobla el codo hacia delante, z+ lo cierra hacia el cuerpo,
+// z− lo levanta cuando el brazo está en horizontal. El izquierdo es el espejo (y, z con signo contrario).
+const mirror = ([x, y, z]) => [x, -y, -z];
+const sym = (U, Lo, H = [0, 0, 0]) => ({ rightUpperArm: U, rightLowerArm: Lo, rightHand: H,
+                                         leftUpperArm: mirror(U), leftLowerArm: mirror(Lo), leftHand: mirror(H) });
+export const GESTURES = {
+  // saludo con la mano derecha
+  wave:  { dur: 2.8, pose: t => ({ rightUpperArm: [0, 0.45, 0.45], rightLowerArm: [0, 0.2, -1.95 + 0.3 * Math.sin(t * 10)],
+                                   rightHand: [0, 0, -0.15], head: [0, 0, -0.07] }) },
+  heart: { dur: 2.6, pose: () => ({ ...sym([-0.45, 0, 1.2], [0, 1.95, 0.55]), head: [0.05, 0, -0.08] }) },   // manos al pecho
+  open:  { dur: 2.2, pose: () => ({ ...sym([-0.2, 0, 0.7], [0, 0.55, 0]), head: [-0.04, 0, 0] }) },         // brazos abiertos
+  shrug: { dur: 1.9, pose: () => ({ ...sym([-0.15, 0, 0.95], [0, 1.2, -0.3]), rightShoulder: [0, 0, -0.16],
+                                    leftShoulder: [0, 0, 0.16], head: [0, 0, 0.1] }) },                       // ¿?
+  hug:   { dur: 2.6, pose: () => ({ ...sym([-0.35, 0, 1.3], [0, 1.75, 0.95]), head: [0.08, 0, 0] }) },          // se abraza
+  cross: { dur: 2.4, pose: () => ({ ...sym([-0.55, 0, 1.15], [0, 2.2, 1.15]), head: [-0.03, 0, 0] }) },           // brazos cruzados
+  think: { hold: true, pose: t => ({ rightUpperArm: [-0.95, 0, 1.15], rightLowerArm: [0, 2.55, 0.55], rightHand: [0, 0, 0.3],
+                                     leftUpperArm: [-0.3, 0, -1.3], leftLowerArm: [0, -1.5, -0.7],
+                                     head: [-0.06, 0.15, 0.1] }) },                                             // mano al mentón
+  beatR: { dur: 1.5, pose: () => ({ rightUpperArm: [-0.35, 0, 1.1], rightLowerArm: [0, 1.0, 0.15] }) },          // apoya lo que dice
+  beatL: { dur: 1.5, pose: () => ({ leftUpperArm: [-0.35, 0, -1.1], leftLowerArm: [0, -1.0, -0.15] }) },
+};
+const EMO_GESTURE = { joy: 'open', admiration: 'open', optimism: 'open', love: 'heart', curiosity: 'shrug',
+                      sadness: 'hug', fear: 'hug', anger: 'cross', disgust: 'shrug' };
+const ARM_BONES = ['rightUpperArm', 'rightLowerArm', 'rightHand', 'leftUpperArm', 'leftLowerArm', 'leftHand',
+                   'rightShoulder', 'leftShoulder'];
+const FINGERS = ['Index', 'Middle', 'Ring', 'Little'].flatMap(f => ['Proximal', 'Intermediate', 'Distal'].map(j => f + j));
+const smooth = x => x * x * (3 - 2 * x);
+const easeInOut = x => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+
 // Material holográfico para el VRM: MeshBasicMaterial (conserva esqueleto y expresiones) con brillo de borde,
 // líneas de escaneo, una banda que recorre el cuerpo y un leve corte de señal. uKeep mezcla los colores
 // originales del modelo con el color de la emoción.
@@ -70,7 +100,8 @@ function holoMaterial(orig, U) {
   });
   m.customProgramCacheKey = () => 'monika-holo';
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uTime: U.uTime, uHoloColor: U.uHoloColor, uKeep: U.uKeep, uHoloAlpha: U.uHoloAlpha, uGlitch: U.uGlitch, uGain: U.uGain });
+    Object.assign(sh.uniforms, { uTime: U.uTime, uHoloColor: U.uHoloColor, uKeep: U.uKeep, uHoloAlpha: U.uHoloAlpha, uGlitch: U.uGlitch, uGain: U.uGain,
+                                 uReveal: U.uReveal, uRevealW: U.uRevealW });
     sh.vertexShader = 'uniform float uTime, uGlitch;\nvarying vec3 vHoloN; varying vec3 vHoloV; varying float vHoloY;\n' + sh.vertexShader
       .replace('#if defined ( USE_ENVMAP ) || defined ( USE_SKINNING )', '#if 1')
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
@@ -79,16 +110,18 @@ function holoMaterial(orig, U) {
       .replace('#include <project_vertex>', `#include <project_vertex>
         vHoloN = normalize(transformedNormal); vHoloV = normalize(-mvPosition.xyz);
         vHoloY = (modelMatrix * vec4(transformed, 1.0)).y;`);
-    sh.fragmentShader = 'uniform vec3 uHoloColor; uniform float uTime, uKeep, uHoloAlpha, uGain;\nvarying vec3 vHoloN; varying vec3 vHoloV; varying float vHoloY;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform vec3 uHoloColor; uniform float uTime, uKeep, uHoloAlpha, uGain, uReveal, uRevealW;\nvarying vec3 vHoloN; varying vec3 vHoloV; varying float vHoloY;\n' + sh.fragmentShader
       .replace('#include <opaque_fragment>', `
+        if (vHoloY > uReveal) discard;                       // aparición: lo que está sobre la línea aún no existe
+        float edge = uReveal > 1e3 ? 0.0 : 1.0 - smoothstep(0.0, uRevealW, uReveal - vHoloY);
         float fres = pow(1.0 - abs(dot(normalize(vHoloN), normalize(vHoloV))), 2.2);
         float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
         vec3 tint = uHoloColor * (0.08 + 0.62 * lum);
         vec3 col = mix(tint, diffuseColor.rgb * 0.62, uKeep);
         float scan = 0.86 + 0.14 * sin(vHoloY * 480.0 - uTime * 5.0);
         float sweep = 1.0 - smoothstep(0.0, 0.035, abs(fract(vHoloY * 0.45 - uTime * 0.22) - 0.5));
-        col = (col * scan + uHoloColor * (fres * 0.75 + sweep * 0.22)) * uGain;
-        gl_FragColor = vec4(col, clamp(uHoloAlpha + fres * 0.35 + sweep * 0.2, 0.0, 1.0) * diffuseColor.a);`);
+        col = (col * scan + uHoloColor * (fres * 0.75 + sweep * 0.22)) * uGain + uHoloColor * edge * 1.8;
+        gl_FragColor = vec4(col, clamp(uHoloAlpha + fres * 0.35 + sweep * 0.2 + edge, 0.0, 1.0) * diffuseColor.a);`);
   };
   return m;
 }
@@ -137,7 +170,12 @@ export class AvatarStage {
     this.framing = 'medium';     // 'close' | 'medium' | 'full'
     this.pose = { hx: 0, hz: 0, sx: 0, arm: 0, bounce: 0.3 };
     this.holoU = { uTime: { value: 0 }, uHoloColor: { value: new THREE.Color(EMO.neutral.color) },
-                   uKeep: { value: 0.4 }, uHoloAlpha: { value: 0.72 }, uGlitch: { value: 0 }, uGain: { value: 1 } };
+                   uKeep: { value: 0.4 }, uHoloAlpha: { value: 0.72 }, uGlitch: { value: 0 }, uGain: { value: 1 },
+                   uReveal: { value: 1e4 }, uRevealW: { value: 0.08 } };
+    this.reveal = { p: 1, dur: 2.6, running: false };   // aparición: p 0 → 1
+    this.userLevel = 0; this.userLevelS = 0;             // voz del usuario mientras graba
+    this.gest = null; this.lastGest = -1e9; this.nodT = 1e9;
+    this.armCur = {};
     this.glitch = { t: 0, next: 4 };
     this.timer = new THREE.Timer(); this.elapsed = 0;
 
@@ -172,11 +210,34 @@ export class AvatarStage {
 
   // ── API ───────────────────────────────────────────────────────────────
   setEmotion({ emotion, intensity = 1, avatar }) {
-    const p = EMO[emotion] || EMO.neutral;
+    const p = EMO[emotion] || EMO.neutral, prev = this.target.emotion;
     this.target = { ...p, intensity, face: FACES[avatar] || FACES.neutral, emotion };
+    // Al cambiar de emoción, un gesto que la acompaña (no más de uno cada 2.5 s).
+    if (emotion !== prev && EMO_GESTURE[emotion] && this.elapsed - this.lastGest > 2.5) this.gesture(EMO_GESTURE[emotion]);
   }
   setLevel(x) { this.level = Math.max(0, Math.min(1, x)); }
-  setState(name, on) { this.state[name] = on ? 1 : 0; }
+  setUserLevel(x) { this.userLevel = Math.max(0, Math.min(1, x)); }
+  setState(name, on) {
+    const was = this.state[name]; this.state[name] = on ? 1 : 0;
+    if (name === 'thinking' && on && !was) this.gesture('think');
+    if (name === 'thinking' && !on && was) this.release('think');
+  }
+  // Aparición: el holograma se dibuja de abajo arriba desde el proyector (en estilo natural, al terminar se solidifica).
+  hide() { this.reveal = { p: 0, dur: 2.6, running: false }; this._revealLook(); }
+  materialize(dur = 2.6) {   // devuelve una promesa que se cumple al terminar de aparecer
+    this.reveal.done?.();
+    return new Promise(done => { this.reveal = { p: 0, dur, running: true, done }; this._revealLook(); });
+  }
+  get revealed() { return this.reveal.p >= 1; }
+  nod() { this.nodT = 0; }
+  gesture(name, { force = false } = {}) {
+    const g = GESTURES[name];
+    if (!g || (!force && this.gest && !this.gest.done && this.gest.name === 'wave')) return false;
+    this.gest = { name, t: 0, rt: 0, release: false, done: false, ...g };
+    if (name !== 'think') this.lastGest = this.elapsed;    // pensar no retrasa el gesto de la respuesta
+    return true;
+  }
+  release(name) { if (this.gest?.name === name) this.gest.release = true; }
   setView(view) { this.view = view; this._resize(); }
   setVRMStyle(style) { this.vrmStyle = style; if (this.vrm) this._applyVRMStyle(); }
   cycleFraming() {
@@ -224,8 +285,11 @@ export class AvatarStage {
     this.useMode('vrm');
   }
 
+  _holoLook() { return this.vrmStyle === 'holo' || this.reveal.p < 1; }
+  _revealLook() { if (this.vrm) this._applyVRMStyle(); else if (this.mode === 'vrm') this.useMode('vrm'); }
+
   _applyVRMStyle() {
-    const holo = this.vrmStyle === 'holo';
+    const holo = this._holoLook();
     this.vrm.scene.traverse(o => { if (o.isMesh) o.material = holo ? o.userData.holo : o.userData.natural; });
     if (this.mode === 'vrm') this.useMode('vrm');
   }
@@ -244,7 +308,7 @@ export class AvatarStage {
   useMode(mode) {
     if (mode === 'vrm' && !this.vrm) return;
     this.mode = mode;
-    const vrm = mode === 'vrm', holoStyle = vrm && this.vrmStyle === 'holo';
+    const vrm = mode === 'vrm', holoStyle = vrm && this._holoLook();
     if (this.vrm) this.vrm.scene.visible = vrm;
     // Con VRM se quedan el proyector, el haz y las partículas, escalados a la estatura del modelo.
     for (const o of [this.core, this.lattice, this.face, ...this.rings]) o.visible = !vrm;
@@ -414,6 +478,15 @@ export class AvatarStage {
     this.timer.update(); const dt = Math.min(0.05, this.timer.getDelta()); this.elapsed += dt;
     const t = this.elapsed, T = this.target, C = this.cur;
     this.levelS = damp(this.levelS, this.level, this.level > this.levelS ? 30 : 12, dt);
+    this.userLevelS = damp(this.userLevelS, this.userLevel, this.userLevel > this.userLevelS ? 25 : 6, dt);
+    const R = this.reveal;
+    if (R.running) { R.p = Math.min(1, R.p + dt / R.dur); if (R.p >= 1) { R.running = false; this._revealLook(); R.done?.(); R.done = null; } }
+    this.nodT += dt;
+    const G = this.gest;
+    if (G && !G.done) {
+      G.t += dt; if (G.release) G.rt += dt;
+      if (G.hold ? G.release && G.rt > 0.5 : G.t > G.dur) G.done = true;
+    }
     const k = 0.5 + 0.5 * T.intensity;
     C.turb = damp(C.turb, T.turb * k + 0.05 * this.state.thinking, 3, dt);
     C.swirl = damp(C.swirl, T.swirl * k + 0.6 * this.state.thinking, 2, dt);
@@ -435,12 +508,15 @@ export class AvatarStage {
 
   _animHolo(dt, t) {
     const U = this.uniforms, C = this.cur;
-    U.uTime.value = t; U.uTurb.value = C.turb; U.uLevel.value = this.levelS;
+    const rp = this.reveal.p, burst = Math.sin(Math.PI * rp);     // destello durante la aparición
+    U.uTime.value = t; U.uTurb.value = C.turb + burst * 0.15; U.uLevel.value = Math.max(this.levelS, this.userLevelS * 0.8);
     U.uColor.value.copy(C.color);
     const lum = 0.2126 * C.color.r + 0.7152 * C.color.g + 0.0722 * C.color.b;
     const norm = 0.42 / Math.max(0.25, lum);
-    U.uGlow.value = norm * (0.8 + 0.1 * this.levelS + 0.2 * this.state.listening + 0.12 * Math.sin(t * 4) * this.state.thinking);
-    this.particles.material.uniforms.uSpin.value += dt * C.swirl;
+    U.uGlow.value = norm * (0.8 + 0.1 * this.levelS + 0.2 * this.state.listening + 0.25 * this.userLevelS
+                            + 0.12 * Math.sin(t * 4) * this.state.thinking) * (1 + 1.2 * burst);
+    this.particles.material.uniforms.uSpin.value += dt * (C.swirl + burst * 2.5);
+    this.particles.material.uniforms.uFade.value = (this.mode === 'vrm' ? 0.3 : 1) * (0.25 + 0.75 * rp) + burst * 0.6;
     this.holo.position.y = (this.fxY || 0) + (this.mode === 'holo' ? Math.sin(t * 1.1) * C.bob : 0);
     if (this.mode !== 'holo') return;               // con VRM: solo partículas, proyector y haz
     this.core.rotation.y += dt * 0.12;
@@ -448,8 +524,11 @@ export class AvatarStage {
     this.lattice.material.color.copy(C.color);
     this.rings.forEach((r, i) => { r.rotation.z += dt * C.rings * (i % 2 ? -1 : 1) * (1 + i * 0.4); r.material.color.copy(C.color); });
     this.baseMats.forEach(m => m.color.copy(C.color));
-    const s = 1 + this.levelS * 0.04 - this.state.listening * 0.03;
-    this.core.scale.setScalar(s);
+    const s = 1 + this.levelS * 0.04 - this.state.listening * 0.03 + this.userLevelS * 0.05;
+    const k = Math.max(1e-3, rp >= 1 ? 1 : 1 + 2.7 * Math.pow(rp - 1, 3) + 1.7 * Math.pow(rp - 1, 2));  // easeOutBack
+    this.core.scale.setScalar(s * k); this.lattice.scale.setScalar(k);
+    this.rings.forEach(r => r.scale.setScalar(k));
+    this.face.material.opacity = smooth(Math.max(0, Math.min(1, (rp - 0.5) / 0.5)));
     this.face.position.y = Math.sin(t * 0.8) * 0.02;
     this._drawFace(dt, t);
   }
@@ -463,44 +542,81 @@ export class AvatarStage {
       em?.setValue(n, this.vrmWeights[n]);
     }
     const lip = Math.min(1, this.levelS * 1.6);
+    const U2 = this.userLevelS, L = this.state.listening, Th = this.state.thinking;
     em?.setValue('aa', lip);
     em?.setValue('oh', lip * 0.35 * (0.5 + 0.5 * Math.sin(t * 9)));
     em?.setValue('blink', (1 - this.blink.v) * (1 - (this.vrmWeights.happy || 0)));
-    // Postura: la de la emoción, suavizada, más escuchar (inclinarse y asentir) y pensar (mirar arriba de lado).
+    // Mientras el usuario habla: abre un poco los ojos (atenta), sin pisar la emoción actual.
+    if (!want.surprised) em?.setValue('surprised', Math.max(this.vrmWeights.surprised || 0, U2 * 0.18));
+
+    // Postura: la de la emoción, suavizada, más escuchar (inclinarse, ladear y asentir con la voz del usuario)
+    // y pensar (mirar arriba de lado).
     const P = POSE[this.target.emotion] || POSE.neutral, k = 0.5 + 0.5 * this.target.intensity, ps = this.pose;
-    const L = this.state.listening, Th = this.state.thinking;
     for (const key of ['hx', 'hz', 'sx', 'arm', 'bounce']) ps[key] = damp(ps[key], (P[key] || 0) * (key === 'bounce' ? 1 : k), 4, dt);
     const bone = n => h.getNormalizedBoneNode(n);
     const head = bone('head'), neck = bone('neck'), spine = bone('spine'), chest = bone('upperChest') || bone('chest');
     const hips = bone('hips');
     const talk = this.levelS;
+
+    // Gesto activo: peso con entrada/salida suave; los huesos del brazo van del reposo a la pose del gesto.
+    const G = this.gest;
+    let gw = 0, gp = {};
+    if (G && !G.done) {
+      gw = smooth(Math.min(1, G.t / 0.4));
+      if (G.hold) { if (G.release) gw *= 1 - smooth(Math.min(1, G.rt / 0.5)); }
+      else gw *= 1 - smooth(Math.max(0, Math.min(1, (G.t - (G.dur - 0.5)) / 0.5)));
+      gp = G.pose(G.t);
+    } else if (this.state.speaking && talk > 0.05 && this.elapsed - this.lastGest > 3.5 && Math.random() < dt * 0.4) {
+      this.gesture(Math.random() < 0.5 ? 'beatR' : 'beatL');   // al hablar, de vez en cuando apoya con la mano
+    }
+    const nod = this.nodT < 0.9 ? 0.09 * Math.pow(Math.max(0, Math.sin(this.nodT * Math.PI / 0.45)), 2) : 0;   // «entendido»
+    const gh = gp.head || [0, 0, 0];
+
     if (head) {
-      head.rotation.x = ps.hx + 0.03 * Math.sin(t * 0.9) + L * (0.06 + 0.05 * Math.max(0, Math.sin(t * 3.2))) - Th * 0.08
-                        + talk * 0.05 * Math.sin(t * 7);
-      head.rotation.y = Math.sin(t * 0.5) * 0.07 + Th * 0.18 + talk * 0.04 * Math.sin(t * 3.3);
-      head.rotation.z = ps.hz + Math.sin(t * 0.7) * 0.03 + Th * 0.09;
+      head.rotation.x = ps.hx + 0.03 * Math.sin(t * 0.9) + L * (0.03 + 0.07 * U2 * Math.max(0, Math.sin(t * 5.5))) - Th * 0.08
+                        + talk * 0.05 * Math.sin(t * 7) + nod + gh[0] * gw;
+      head.rotation.y = Math.sin(t * 0.5) * 0.07 + Th * 0.18 + talk * 0.04 * Math.sin(t * 3.3) + gh[1] * gw;
+      head.rotation.z = ps.hz + Math.sin(t * 0.7) * 0.03 + Th * 0.09 + L * 0.07 + gh[2] * gw;
     }
     if (neck) neck.rotation.y = Math.sin(t * 0.33) * 0.04;
     const breath = Math.sin(t * 1.7);
     if (chest) chest.rotation.x = breath * 0.018;
-    if (spine) { spine.rotation.x = ps.sx + L * 0.05; spine.rotation.y = Math.sin(t * 0.4) * 0.03; }
+    if (spine) { spine.rotation.x = ps.sx + L * 0.05 + U2 * 0.04; spine.rotation.y = Math.sin(t * 0.4) * 0.03; }
     if (hips) hips.position.y = this.hipsRestY + Math.abs(Math.sin(t * 4.2)) * 0.006 * ps.bounce * (0.3 + talk);
-    const armZ = 1.2 - ps.arm - breath * 0.015;
-    const la = bone('leftUpperArm'), ra = bone('rightUpperArm');
-    if (la) la.rotation.z = -armZ;
-    if (ra) ra.rotation.z = armZ;
-    for (const [n, sgn] of [['leftShoulder', -1], ['rightShoulder', 1]]) {
-      const b = bone(n); if (b) b.rotation.z = sgn * (breath * 0.012 - Math.max(0, -ps.arm) * 0.6);
+
+    // Brazos: reposo (abajo, según la emoción, con la respiración) mezclado con el gesto.
+    const armZ = 1.2 - ps.arm - breath * 0.015, sh = breath * 0.012 - Math.max(0, -ps.arm) * 0.6;
+    const rest = {
+      rightUpperArm: [0, 0, armZ], leftUpperArm: [0, 0, -armZ],
+      rightLowerArm: [0, 0, 0.15], leftLowerArm: [0, 0, -0.15],
+      rightHand: [0, 0, 0], leftHand: [0, 0, 0],
+      rightShoulder: [0, 0, sh], leftShoulder: [0, 0, -sh],
+    };
+    for (const n of ARM_BONES) {
+      const b = bone(n); if (!b) continue;
+      const r = rest[n], g = gp[n], cur = this.armCur[n] ||= [...r];
+      for (let i = 0; i < 3; i++) cur[i] = damp(cur[i], g ? lerp(r[i], g[i], gw) : r[i], 12, dt);
+      b.rotation.set(cur[0], cur[1], cur[2]);
     }
-    // Holograma: color de la emoción y cortes de señal ocasionales (más con miedo o enojo).
+    // Dedos algo curvados (la pose T del modelo los trae rectos).
+    for (const f of FINGERS) {
+      const c = f.endsWith('Distal') ? 0.32 : 0.22;
+      const l = bone('left' + f), r = bone('right' + f);
+      if (l) l.rotation.z = -c; if (r) r.rotation.z = c;
+    }
+
+    // Holograma: color de la emoción, brillo con la voz del usuario, aparición y cortes de señal ocasionales.
     const U = this.holoU;
     U.uTime.value = t;
     U.uHoloColor.value.copy(this.cur.color);
     const lum = 0.2126 * this.cur.color.r + 0.7152 * this.cur.color.g + 0.0722 * this.cur.color.b;
-    U.uGain.value = (0.55 / Math.max(0.3, lum)) * (0.95 + 0.1 * this.levelS);
+    const rp = this.reveal.p;
+    U.uGain.value = (0.55 / Math.max(0.3, lum)) * (0.95 + 0.1 * this.levelS + 0.3 * U2) * (1 + 0.5 * Math.sin(Math.PI * rp));
+    U.uReveal.value = rp >= 1 ? 1e4 : lerp(-0.05, (this.topY || 1.6) + 0.08, easeInOut(rp));
+    U.uRevealW.value = 0.05 * (this.headY || 1.4);
     this.glitch.t += dt;
     if (this.glitch.t > this.glitch.next) { this.glitch.t = 0; this.glitch.next = 2 + Math.random() * (['fear', 'anger'].includes(this.target.emotion) ? 2 : 6); }
-    U.uGlitch.value = this.glitch.t < 0.12 ? 1 : 0;
+    U.uGlitch.value = this.glitch.t < 0.12 || (rp < 1 && rp > 0 && Math.random() < 0.08) ? 1 : 0;
     vrm.update(dt);
   }
 
