@@ -32,3 +32,6 @@ Modulo A/*.toc
 Etica/**/Entrega_*.zip
 Etica/Entrega_*.zip
 Etica/Artifact4/pruebas/audio/
+
+# Etica: material del curso de ética, fuera del repositorio del proyecto (decisión 2026-11-30)
+Etica/
